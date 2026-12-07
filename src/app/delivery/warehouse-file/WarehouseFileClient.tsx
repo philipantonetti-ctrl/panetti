@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from 'react'
 import { AppShell, PageBody, PageHeader } from '@/components/shell/AppShell'
 import { DELIVERY_TABS, PageTabs } from '@/components/shell/PageTabs'
+import { TrackingEmailPanel } from './TrackingEmailPanel'
 
 const INPUT =
   'rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint'
 
 /** Type a panetti.com order number, get the XML file the warehouse reads. */
-export function WarehouseFileClient({ email, role }: { email: string; role: 'ADMIN' | 'OPERATIONS' }) {
+export function WarehouseFileClient({ email, role, trackingSample }: { email: string; role: 'ADMIN' | 'OPERATIONS'; trackingSample: string }) {
   const [number, setNumber] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -41,7 +42,7 @@ export function WarehouseFileClient({ email, role }: { email: string; role: 'ADM
 
   return (
     <AppShell email={email} role={role}>
-      <PageHeader title="Delivery" subtitle="A panetti.com order as the XML file the warehouse reads." />
+      <PageHeader title="Delivery" subtitle="Warehouse order files and customer tracking emails." />
       <PageTabs tabs={DELIVERY_TABS} />
       <PageBody>
         <form onSubmit={submit} className="mb-5 flex flex-wrap items-end gap-2">
@@ -67,6 +68,7 @@ export function WarehouseFileClient({ email, role }: { email: string; role: 'ADM
             {error}
           </p>
         )}
+        <TrackingEmailPanel sample={trackingSample} />
       </PageBody>
     </AppShell>
   )

@@ -116,3 +116,11 @@ and the alerting broke three weeks ago.
 3. Your delivery promise in days, per country.
 
 Until then it runs but says Bring is not connected. Nothing breaks.
+
+## Customer tracking emails
+
+In **Delivery → Warehouse file → Tracking email**, open **View sample email** to see the design. Enter the webshop domain, webshop order number and S3PL order reference. Panetti selects Bring for panetti.no, panetti.se, panetti.dk and panetti.fi. It selects DHL Freight for panetti.de, mazzetti.no, mazzetti.se, mazzetti.dk and mazzetti.fi. For other domains, select the carrier. Preview the recipient and email, then choose **Send tracking email**. The reference opens all parcels assigned to it at Bring or DHL. Norwegian webshops use Norwegian copy. Other domains use English.
+
+For automatic delivery, configure S3PL or its relay to POST a single UTF-8 NYCE delivery XML to `/api/webhooks/s3pl/tracking` with `Authorization: Bearer <S3PL_TRACKING_SECRET>`. The receiver reads one `Data/CustomerOrderDelivery` with one `CustomerOrders/CustomerOrder`. It reads named `Name` and `Value` pairs under `CustomProperties/CustomerOrderDeliveryCustomProperty`. The required properties for the nine listed webshops are **Webshop** (domain), **Webshop order number** and **Tracking reference**. Other webshops also require **Carrier** (Bring or DHL). Map the property names with the `S3PL_*_FIELD` settings in `.env.example` and confirm them against a current delivery export before connecting the live feed.
+
+The webhook and manual form share one send reservation per order. A repeated accepted delivery returns `already-sent`. A missing or conflicting match returns an error to the caller. An uncertain Postmark response leaves the order reserved. Check the recipient, subject and time in Postmark activity before reconciling that reservation. Use a verified shop sender and the existing Postmark outbound configuration.

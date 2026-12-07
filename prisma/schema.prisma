@@ -277,6 +277,13 @@ model Order {
   /// Why the last reminder for this order was not sent; null when it was.
   pickupReminderError String?
 
+  /// Reserved before sending. A timeout may mean Postmark accepted the email,
+  /// so an uncertain send keeps its reservation for reconciliation.
+  trackingMailReference String? @unique
+  trackingMailCarrier   String?
+  trackingMailClaimedAt DateTime?
+  trackingMailSentAt    DateTime?
+
   shop        Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
   ambassador  Ambassador?  @relation(fields: [ambassadorId], references: [id], onDelete: SetNull)
   b2bCustomer B2bCustomer? @relation(fields: [b2bCustomerId], references: [id], onDelete: Restrict)
