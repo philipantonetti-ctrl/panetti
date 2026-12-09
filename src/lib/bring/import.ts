@@ -1,4 +1,6 @@
 import { db } from '../db'
+import { xlsxToRows } from '../dhl/sheet'
+import { reportGroups } from '../warehouse/report-tracking'
 import { parseTrackingFile, parseTrackingNumbers } from './parse'
 import { knownOrderNumbers, linkRows, type UnmatchedRow } from './link'
 import {
@@ -194,7 +196,7 @@ export async function importWarehouseFile(
   buf: Buffer,
   filename: string,
   source: 'UPLOAD' | 'EMAIL',
-  opts: { deadline?: number } = {},
+  opts: { deadline?: number; notifyCustomers?: boolean } = {},
 ): Promise<ImportResult> {
   const receivedAt = new Date()
 
@@ -494,6 +496,11 @@ export async function importWarehouseFile(
         rowsUnmatched: unaccounted,
         unmatched: unmatched.length ? JSON.stringify(unmatched) : null,
         namesRead: labels ? labels.rows : 0,
+        ...(source === 'EMAIL' && opts.notifyCustomers && {
+          trackingEmails: { createMany: { data: reportGroups(xlsxToRows(buf)).map(group => ({
+            ...group, nextAttemptAt: receivedAt,
+          })) } },
+        }),
       },
     })
 

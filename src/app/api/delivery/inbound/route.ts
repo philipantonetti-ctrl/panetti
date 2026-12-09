@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'crypto'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { importWarehouseFile } from '@/lib/bring/import'
+import { isRecentWarehouseReport, trustedReportSender } from '@/lib/warehouse/report-tracking'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
@@ -171,7 +172,7 @@ export async function POST(req: Request) {
   if (!authorised(req))
     return NextResponse.json({ error: 'Unauthorised' }, { status: 401, headers: NO_STORE })
 
-  let body: { Attachments?: unknown; From?: unknown; FromFull?: { Email?: unknown } }
+  let body: { Attachments?: unknown; From?: unknown; FromFull?: { Email?: unknown }; Headers?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -251,7 +252,9 @@ export async function POST(req: Request) {
     recorded++
 
     try {
-      const r = await importWarehouseFile(buf, filename, 'EMAIL', { deadline })
+      const report = isRecentWarehouseReport(filename)
+      const notifyCustomers = report && trustedReportSender(body)
+      const r = await importWarehouseFile(buf, filename, 'EMAIL', { deadline, ...(notifyCustomers && { notifyCustomers }) })
       results.push({ filename, linked: r.linked })
 
       // Onto the import's OWN row, so the Imports list stays one line per file:
@@ -266,9 +269,10 @@ export async function POST(req: Request) {
       // Only the success path. When the import throws it has already recorded
       // its own reason, and that reason is what an operator needs first - a
       // sender note would overwrite the thing that actually went wrong.
-      if (oddSender) {
+      const senderNote = oddSender ?? (report && !notifyCustomers ? 'Tracking emails held: warehouse sender could not be verified.' : null)
+      if (senderNote) {
         await db.trackingImport
-          .update({ where: { id: r.importId }, data: { error: oddSender } })
+          .update({ where: { id: r.importId }, data: { error: senderNote } })
           .catch(() => {})
       }
     } catch (e) {

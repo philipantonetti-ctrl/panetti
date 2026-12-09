@@ -919,6 +919,7 @@ model B2bImportRun {
 /// Every warehouse file we ingested, so "did yesterday's file land, and did all
 /// of it match?" is a question with an answer on screen.
 model TrackingImport {
+  trackingEmails ReportTrackingEmail[]
   id            String   @id @default(cuid())
   filename      String
   source        String // UPLOAD | EMAIL
@@ -951,6 +952,20 @@ model TrackingImport {
   recoveredAt   DateTime?
 
   @@index([receivedAt])
+}
+
+/// Work from a new, authenticated warehouse report. No historical backfill.
+model ReportTrackingEmail {
+  id            String         @id @default(cuid())
+  importId      String
+  report        TrackingImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  reference     String
+  parcels       Json
+  createdAt     DateTime       @default(now())
+  nextAttemptAt DateTime?
+  result        String?
+  @@unique([importId, reference])
+  @@index([nextAttemptAt])
 }
 
 /// One morning's briefing. Written by cron, read on the Advisor page.

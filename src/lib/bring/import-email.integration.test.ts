@@ -157,6 +157,19 @@ describe('importWarehouseFile', () => {
     expect(rows[0].nextPollAt).not.toBeNull()
   })
 
+  it('queues a grouped reference with the saved report only for verified email intake', async () => {
+    resolveConsignments.mockResolvedValue({ consignments: [], unresolved: [] })
+    const reference = 'LEDTEK-012345'
+    const pieces = ['473999999000000001', '473999999000000002']
+    const file = sheet(pieces.map(n => ({ ...ltasRow(n, 'Buyer'), Order: reference })))
+    const emailed = await importWarehouseFile(file, 'named.xlsx', 'EMAIL', { notifyCustomers: true })
+    const jobs = await db.reportTrackingEmail.findMany({ where: { importId: emailed.importId } })
+    expect(jobs).toHaveLength(1)
+    expect(jobs[0]).toMatchObject({ reference, parcels: pieces.map(piece => ({ piece, consignment: '' })) })
+    const upload = await importWarehouseFile(file, 'named.xlsx', 'UPLOAD')
+    expect(await db.reportTrackingEmail.count({ where: { importId: upload.importId } })).toBe(0)
+  })
+
   it('records the run, with the source, so a silent morning is visible', async () => {
     const row = await db.trackingImport.findFirst({
       where: { filename: 'eod.xlsx' },

@@ -10,7 +10,7 @@ export class TrackingDeliveryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-export async function sendTracking(delivery: TrackingDelivery, preview = false, expectedRecipient?: string) {
+export async function sendTracking(delivery: TrackingDelivery, preview = false, expectedRecipient?: string, expectedOrderId?: string) {
   const shops = await db.shop.findMany({
     where: { active: true, wooUrl: { not: null } },
     select: { id: true, name: true, wooUrl: true, reminderSenderEmail: true,
@@ -27,6 +27,7 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   })
   if (orders.length !== 1) throw new TrackingDeliveryError('Expected one matching webshop order', 409)
   const order = orders[0]
+  if (expectedOrderId && order.id !== expectedOrderId) throw new TrackingDeliveryError('The linked order changed', 409)
   const eligible = { status: { notIn: [...EXCLUDED_STATUSES] } }
   if ((EXCLUDED_STATUSES as readonly string[]).includes(order.status)) throw new TrackingDeliveryError('This order is ineligible for a tracking email', 409)
   const to = order.customerEmail?.trim()

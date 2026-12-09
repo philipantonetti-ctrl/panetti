@@ -459,6 +459,16 @@ describe('POST /api/delivery/inbound', () => {
 
     afterEach(() => vi.unstubAllEnvs())
 
+    it('enables customer notifications for a current authenticated LTAS report', async () => {
+      vi.stubEnv('WAREHOUSE_SENDER', 'noreply@selected3pl.se')
+      await seedImport()
+      const body = from('noreply@selected3pl.se')
+      body.Attachments[0].Name = 'LTAS_EoD_Exp_Report_' + new Date().toISOString().slice(0, 10) + '_18-00.xlsx'
+      await post({ ...body, Headers: [{ Name: 'Received-SPF', Value: 'pass receiver=p-pm-inboundg03c-aws-euwest1c; envelope-from="noreply@selected3pl.se";' }] })
+      expect(importWarehouseFile).toHaveBeenLastCalledWith(expect.any(Buffer), body.Attachments[0].Name, 'EMAIL',
+        expect.objectContaining({ notifyCustomers: true }))
+    })
+
     it('still imports a file from an unexpected sender, and says so on the row', async () => {
       vi.stubEnv('WAREHOUSE_SENDER', 'noreply@selected3pl.se')
       const id = await seedImport()
