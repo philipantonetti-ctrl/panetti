@@ -73,7 +73,8 @@ export async function importVismaPurchaseOrders(): Promise<VismaImportResult> {
       creds,
       `controller/api/v1/purchaseorder?pageSize=${PAGE_SIZE}`,
     )
-    const rows = Array.isArray(orders) ? orders : []
+    if (!Array.isArray(orders)) return nothing({ error: 'Invalid Visma purchase order response' })
+    const rows = orders
 
     // Receipts only date the finished orders. Losing them must not lose the
     // orders themselves, so this failing degrades to lastModifiedDateTime
@@ -96,14 +97,10 @@ export async function importVismaPurchaseOrders(): Promise<VismaImportResult> {
 
     const mapped = mapVismaOrders(rows, new Set(idBySku.keys()), receiptDates)
 
-    let imported = 0
-    for (const row of mapped.orders) {
-      const supplyItemId = idBySku.get(row.sku)
-      // mapVismaOrders already filtered to our SKUs, so this cannot normally miss.
-      if (!supplyItemId) continue
-
+    const upserts = mapped.orders.map((row) => {
       const fields = {
-        supplyItemId,
+        supplyItemId: idBySku.get(row.sku)!,
+        vismaOpen: row.vismaOpen,
         poNumber: row.poNumber,
         supplierRef: row.supplierRef,
         quantity: row.quantity,
@@ -113,21 +110,37 @@ export async function importVismaPurchaseOrders(): Promise<VismaImportResult> {
         receivedAt: row.receivedAt,
       }
 
-      await db.purchaseOrder.upsert({
+      return db.purchaseOrder.upsert({
         where: { externalId: row.externalId },
         create: { externalId: row.externalId, ...fields },
         // `notes` is deliberately absent: someone may have written one here, and
         // Visma has no opinion about it.
         update: fields,
       })
-      imported += 1
-    }
+    })
+
+    // Skipped orders and lines can already exist from a previous Open import.
+    // A full page may omit further POs, so only reconcile the known POs in that case.
+    const truncated = rows.length >= PAGE_SIZE
+    const seenNumbers = rows.map(o => String(unwrap(o.orderNbr) ?? '').trim()).filter(Boolean)
+    const openIds = mapped.orders.filter(o => o.vismaOpen).map(o => o.externalId)
+    await db.$transaction([
+      ...upserts,
+      db.purchaseOrder.updateMany({
+        where: {
+          vismaOpen: true,
+          externalId: { not: null, notIn: openIds },
+          ...(truncated ? { poNumber: { in: seenNumbers } } : {}),
+        },
+        data: { vismaOpen: false },
+      }),
+    ])
 
     return nothing({
       read: mapped.read,
-      imported,
+      imported: upserts.length,
       skipped: mapped.skipped,
-      truncated: rows.length >= PAGE_SIZE,
+      truncated,
     })
   } catch (e) {
     // Reported, not thrown. The sync route shows this and the next run retries.

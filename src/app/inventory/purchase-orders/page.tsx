@@ -69,6 +69,7 @@ export default async function PurchaseOrdersPage() {
             id: o.id, quantity: o.quantity,
             receivedQuantity: o.receivedQuantity,
             externalId: o.externalId,
+            vismaOpen: o.vismaOpen,
             poNumber: poNumberOf(o),
             supplierRef: o.supplierRef,
             orderedAt: o.orderedAt.toISOString(),

@@ -12,6 +12,7 @@ export type Order = {
   receivedQuantity: number | null
   /** Visma's own id. Null means someone typed this row here. */
   externalId: string | null
+  vismaOpen: boolean
   /** The number people quote: Visma's order number, or what was typed here. */
   poNumber: string | null
   /** The supplier's own reference for the order, when Visma has one. */
@@ -317,7 +318,7 @@ export function PurchaseOrdersClient({
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase()
     const kept = orders.filter((o) => {
-      if (status === 'coming' && o.receivedAt) return false
+      if (status === 'coming' && (o.receivedAt || (o.externalId !== null && !o.vismaOpen))) return false
       if (status === 'received' && !o.receivedAt) return false
       if (product !== 'all' && o.item.sku !== product) return false
       if (needle === '') return true

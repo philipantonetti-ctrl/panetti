@@ -1170,6 +1170,8 @@ model PurchaseOrder {
   /// single seam the Visma import plugs into, and it is unique so a re-import
   /// updates rather than duplicates.
   externalId       String?   @unique
+  /// True when the last Visma import confirmed an Open PO and an active line.
+  vismaOpen        Boolean   @default(false)
   /// The PO number people quote: Visma's `orderNbr` on an imported row, or
   /// whatever was typed on a hand-entered one. Null when nobody gave one.
   poNumber         String?

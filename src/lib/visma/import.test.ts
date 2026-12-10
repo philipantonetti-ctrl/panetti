@@ -82,6 +82,25 @@ afterEach(async () => {
 })
 
 describe('importVismaPurchaseOrders', () => {
+  it('updates incoming eligibility when an existing Visma PO changes status', async () => {
+    for (const [status, open] of [
+      ['Open', true], ['On-hold', false], ['Pending Approval', false],
+      [' OPEN ', true], ['Cancelled', false], ['Open', true],
+    ] as const) {
+      stubVisma([vismaOrder({ status: { value: status } })])
+      expect((await importVismaPurchaseOrders()).error).toBeNull()
+      const row = await db.purchaseOrder.findUniqueOrThrow({ where: { externalId: `${TAG}-1` } })
+      expect(row.vismaOpen, status).toBe(open)
+      expect(row.receivedAt).toBeNull()
+    }
+    const order = vismaOrder()
+    order.lines[0].canceled = true
+    stubVisma([order])
+    await importVismaPurchaseOrders()
+    expect(await db.purchaseOrder.findUnique({ where: { externalId: `${TAG}-1` } }))
+      .toMatchObject({ vismaOpen: false })
+  })
+
   it('stores ordered and received as two numbers', async () => {
     stubVisma([vismaOrder()])
 
@@ -210,6 +229,8 @@ describe('importVismaPurchaseOrders', () => {
   })
 
   it('says so when the page came back full, rather than reporting a clean run', async () => {
+    stubVisma([vismaOrder()])
+    await importVismaPurchaseOrders()
     // A full page means orders past it were dropped, which otherwise looks
     // exactly like a company that has no more. Foreign SKUs so the test costs
     // 500 map operations rather than 500 writes.
@@ -221,6 +242,8 @@ describe('importVismaPurchaseOrders', () => {
     stubVisma(full)
 
     expect((await importVismaPurchaseOrders()).truncated).toBe(true)
+    expect(await db.purchaseOrder.findUnique({ where: { externalId: `${TAG}-1` } }))
+      .toMatchObject({ vismaOpen: true })
   })
 
   it('does not claim truncation on a normal page', async () => {

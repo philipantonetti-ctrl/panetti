@@ -5,6 +5,7 @@ export type { VismaOrder, VismaOrderLine, VismaReceipt, VismaReceiptRef } from '
 
 export type MappedOrder = {
   externalId: string
+  vismaOpen: boolean
   /** Visma's order number, the one people quote. */
   poNumber: string
   /** The supplier's own reference, or null when nobody filled it in. */
@@ -133,7 +134,7 @@ export function mapVismaOrders(
     const lines = order.lines ?? []
     read += lines.length
 
-    const status = String(unwrap<string>(order.status) ?? '').toLowerCase()
+    const status = String(unwrap<string>(order.status) ?? '').trim().toLowerCase()
 
     if (status === 'cancelled' || status === 'canceled') {
       skip('cancelled order', lines.length)
@@ -143,7 +144,7 @@ export function mapVismaOrders(
     // An order on hold has not been placed with the supplier. Counting it would
     // push a run-out date out on stock that may never be ordered - the same
     // reason an order with no ETA moves no date.
-    if (status === 'hold' || truthy(order.hold)) {
+    if (/^(?:on[ -]?)?hold$/.test(status) || truthy(order.hold)) {
       skip('order on hold', lines.length)
       continue
     }
@@ -185,6 +186,7 @@ export function mapVismaOrders(
 
       out.push({
         externalId: `${orderNbr}-${lineNbr}`,
+        vismaOpen: status === 'open' && !truthy(line.completed),
         poNumber,
         supplierRef,
         sku,

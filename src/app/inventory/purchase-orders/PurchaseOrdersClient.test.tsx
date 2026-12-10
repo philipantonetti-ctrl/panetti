@@ -22,6 +22,7 @@ const order = (over: Partial<Order> = {}): Order => ({
   // this file was written about.
   receivedQuantity: null,
   externalId: null,
+  vismaOpen: false,
   poNumber: null,
   supplierRef: null,
   orderedAt: '2026-08-01T00:00:00.000Z',
@@ -52,6 +53,7 @@ const vismaOrder = (over: Partial<Order> = {}): Order =>
     quantity: 800,
     receivedQuantity: 300,
     externalId: '500001-1',
+    vismaOpen: true,
     eta: '2026-08-20T00:00:00.000Z',
     ...over,
   })
@@ -237,6 +239,19 @@ describe('PurchaseOrdersClient product photos', () => {
  * and they were buried under ten times their number in history.
  */
 describe('PurchaseOrdersClient filtering', () => {
+  it('shows only confirmed open Visma lines in Still coming and preserves purchase history', () => {
+    const open = vismaOrder({ id: 'a', poNumber: '500285' })
+    const held = vismaOrder({ id: 'b', poNumber: '500269', vismaOpen: false })
+    const cancelled = vismaOrder({ id: 'c', poNumber: '500103', vismaOpen: false })
+    render(<PurchaseOrdersClient orders={[open, held, cancelled]} items={[]} />)
+    expect(table().getByText('500285')).toBeInTheDocument()
+    expect(table().queryByText('500269')).not.toBeInTheDocument()
+    expect(table().queryByText('500103')).not.toBeInTheDocument()
+    showAll()
+    expect(table().getByText('500269')).toBeInTheDocument()
+    expect(table().getByText('500103')).toBeInTheDocument()
+  })
+
   const coming = order({ id: 'c1', item: { sku: 'PANPIZPRO', name: 'Pizzetta Pro', imageUrl: null } })
   const landed = order({
     id: 'l1',
