@@ -1,6 +1,7 @@
 import { db } from '../db'
 import { xlsxToRows } from '../dhl/sheet'
 import { reportGroups } from '../warehouse/report-tracking'
+import { eodDhlRows, linkEodDhlParcels, type EodDhlParcel } from '../warehouse/eod-dhl'
 import { parseTrackingFile, parseTrackingNumbers } from './parse'
 import { knownOrderNumbers, linkRows, type UnmatchedRow } from './link'
 import {
@@ -268,6 +269,20 @@ export async function importWarehouseFile(
 
   // The names on the labels, keyed by every long number on their row. Null
   // when this file gives none; the import then goes on exactly as before.
+  // DHL rows name the shop order or the customer. They are linked here and kept
+  // out of the Bring lookup: Bring has never heard of a DHL parcel.
+  let dhlParcels: EodDhlParcel[] = []
+  if (filename.toLowerCase().endsWith('.xlsx')) {
+    try {
+      const split = eodDhlRows(xlsxToRows(buf))
+      dhlParcels = split.parcels
+      const excluded = new Set(split.excludedNumbers)
+      numbers = numbers.filter(n => !excluded.has(n))
+    } catch {
+      // Not a row-readable workbook. The number path below is unchanged.
+    }
+  }
+
   const labels = readLabels(buf, filename)
   const nameFor = (candidates: (string | null)[]): string | null => {
     for (const n of candidates) {
@@ -309,8 +324,11 @@ export async function importWarehouseFile(
     const { creds } = await getDeliveryConfig()
     if (!creds)
       throw new ImportParseError('Bring is not connected, so parcels cannot be identified')
-
+    // DHL piece numbers were removed above. An empty list asks Bring nothing.
     ;({ consignments, unresolved } = await resolveConsignments(creds, numbers, opts))
+    const dhl = await linkEodDhlParcels(dhlParcels, receivedAt)
+    linked += dhl.linked
+    unmatched.push(...dhl.unmatched)
 
     for (const c of consignments) {
       const facts = {
@@ -477,7 +495,7 @@ export async function importWarehouseFile(
     // Consignments and the numbers Bring never resolved - not raw long
     // numbers, which run two per parcel (a shipment reference and a package
     // number) and would show a flawless import as parcels vanishing.
-    const parsed = consignments.length + unresolved.length
+    const parsed = consignments.length + unresolved.length + dhlParcels.length
     // Now simply the length of the list, because the list is now complete.
     // Written as two addends it drifted the moment either half changed, and
     // "5 unmatched, 2 explained" is the shape of that drift.
@@ -513,7 +531,7 @@ export async function importWarehouseFile(
     // the row would claim 27 parsed, 4 linked, 0 unmatched and quietly lose 23
     // parcels - against the promise ImportResult makes, that parsed is always
     // linked + unaccounted. Same shape as importTrackingFile's `unaccounted`.
-    const parsed = consignments.length + unresolved.length
+    const parsed = consignments.length + unresolved.length + dhlParcels.length
     await recordFailedAttempt(filename, source, buf, {
       rowsParsed: parsed,
       rowsLinked: linked,

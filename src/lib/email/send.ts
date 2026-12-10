@@ -14,6 +14,8 @@ const STREAM = 'outbound'
 export type SendOptions = {
   /** Who the message is from. Defaults to EMAIL_FROM - the app's own voice. */
   from?: string
+  /** Postmark ReplyTo. The tracking email sets post@panetti.no so a reply reaches the shop. */
+  replyTo?: string
   /** Extra RFC headers, e.g. Message-ID / In-Reply-To / References for threading. */
   headers?: Record<string, string>
   /**
@@ -94,6 +96,7 @@ export async function sendEmail(
       To: to,
       Subject: subject,
       TextBody: textBody,
+      ...(opts.replyTo ? { ReplyTo: opts.replyTo } : {}),
       ...(opts.html ? { HtmlBody: opts.html } : {}),
       MessageStream: STREAM,
       ...(headers ? { Headers: headers } : {}),

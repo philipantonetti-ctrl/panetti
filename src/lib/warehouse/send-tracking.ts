@@ -4,17 +4,35 @@ import { brandOf } from '../delivery/pickup-reminder-text'
 import { senderFor } from '../delivery/pickup-reminders'
 import { PostmarkError, sendEmail } from '../email/send'
 import { EXCLUDED_STATUSES } from '../metrics/types'
+import { decideTrackingEmail, type GateDecision } from './tracking-gates'
 import { trackingEmail, type TrackingDelivery } from './tracking-mail'
+import { unitGrossFromNet } from './tracking-mail-premium'
 import { trackingOrderDetails } from './tracking-order-details'
 
 export class TrackingDeliveryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-export async function sendTracking(delivery: TrackingDelivery, preview = false, expectedRecipient?: string, expectedOrderId?: string) {
+const PANETTI_FROM = 'Panetti <post@panetti.no>'
+const PANETTI_REPLY = 'post@panetti.no'
+
+/** Same-length parcel numbers sort numerically; a shorter one is the smaller id. */
+export function lowestParcel(numbers: string[]) {
+  const digits = [...new Set(numbers.filter(n => /^\d+$/.test(n)))]
+  digits.sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
+  return digits[0] ?? null
+}
+
+function gateResult(decision: Exclude<GateDecision, { action: 'send' }>, reason?: string) {
+  if (decision.action === 'skip') return { status: 'skipped' as const, reason: decision.reason }
+  if (decision.action === 'wait') return { status: 'waiting' as const, reason: decision.reason, until: decision.until }
+  return { status: 'dry-run' as const, reason: reason ?? 'would send' }
+}
+
+export async function sendTracking(delivery: TrackingDelivery, preview = false, expectedRecipient?: string, expectedOrderId?: string, now = new Date()) {
   const shops = await db.shop.findMany({
     where: { active: true, wooUrl: { not: null } },
-    select: { id: true, name: true, wooUrl: true, wooKey: true, wooSecret: true, reminderSenderEmail: true,
+    select: { id: true, name: true, wooUrl: true, wooKey: true, wooSecret: true, reminderSenderEmail: true, timezone: true,
       mailboxes: { where: { active: true }, orderBy: { createdAt: 'asc' }, take: 1, select: { address: true } } },
   })
   const matches = shops.filter(s => {
@@ -25,8 +43,8 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   const orders = await db.order.findMany({
     where: { shopId: shop.id, number: delivery.orderNumber, b2bCustomerId: null },
     take: 2, select: { id: true, customerName: true, customerEmail: true, status: true, externalId: true, number: true, total: true, placedAt: true, currency: true,
-      items: { orderBy: { id: 'asc' }, select: { name: true, quantity: true, product: { select: { imageUrl: true } } } },
-      shipments: { where: { dismissedAt: null }, select: { handedInAt: true, collectedAt: true } } },
+      items: { orderBy: { id: 'asc' }, select: { name: true, quantity: true, sku: true, lineNetTotal: true, product: { select: { imageUrl: true, externalId: true } } } },
+      shipments: { where: { dismissedAt: null }, select: { handedInAt: true, collectedAt: true, availableAt: true, createdAt: true, trackingNumber: true } } },
   })
   if (orders.length !== 1) throw new TrackingDeliveryError('Expected one matching webshop order', 409)
   const order = orders[0]
@@ -37,14 +55,39 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   if (!to || !/^[^\s,;@<>]+@[^\s,;@<>]+\.[^\s,;@<>]+$/.test(to)) throw new TrackingDeliveryError('This order has no usable customer email', 409)
   if (expectedRecipient !== undefined && expectedRecipient !== to) throw new TrackingDeliveryError('Customer email changed. Preview the order again.', 409)
   const panetti = /^panetti\.(no|se|dk|fi|de|com)$/.test(delivery.shop)
-  const email = trackingEmail({ ...delivery, name: order.customerName, brand: brandOf(shop.name), english: !delivery.shop.endsWith('.no'), panetti,
-    details: panetti ? await trackingOrderDetails(order, shop) : undefined,
-    support: shop.mailboxes[0]?.address ?? (delivery.shop === 'panetti.no' ? 'post@panetti.no' : undefined) })
-  if (preview) return { status: 'preview', to, ...email }
-  const from = senderFor(shop)
+  const linked = order.shipments.map(s => s.trackingNumber)
+  const parcels = lowestParcel([...linked, ...(delivery.parcels ?? [])])
+    ? [...new Set([...linked, ...(delivery.parcels ?? [])].filter(n => /^\d+$/.test(n)))].sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
+    : (delivery.parcels?.length ? delivery.parcels : [delivery.reference])
+  const mailReference = lowestParcel(parcels) ?? delivery.reference
+  const lines = order.items.map(item => ({
+    sku: item.sku, productId: item.product.externalId, name: item.name, qty: item.quantity,
+    net: item.lineNetTotal / 100, gross: unitGrossFromNet(item.lineNetTotal, item.quantity),
+  }))
+  const details = panetti ? await trackingOrderDetails(order, shop) : undefined
+  const email = trackingEmail({
+    ...delivery, reference: mailReference, parcels, name: order.customerName, brand: brandOf(shop.name),
+    english: !delivery.shop.endsWith('.no'), panetti, details,
+    lines, orderDate: order.placedAt, orderTotal: order.total / 100, address: details?.address,
+    support: shop.mailboxes[0]?.address ?? (delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined),
+  })
+  if (preview) return { status: 'preview' as const, to, ...email }
+  // A preview is the operator looking. Everything below is a customer send, and every gate applies.
+  const decision = decideTrackingEmail({
+    shop: delivery.shop, now, timeZone: shop.timezone, shipments: order.shipments,
+  })
+  if (decision.action === 'dry-run') {
+    const reason = `would send to order ${order.number} (${email.variant ?? 'plain'}, ${parcels.join(',')}, ${to})`
+    console.info(reason)
+    return { status: 'dry-run' as const, reason }
+  }
+  if (decision.action !== 'send') return gateResult(decision)
+  // panetti.no always sends as post@panetti.no. Another reminder address must not replace it.
+  const from = delivery.shop === 'panetti.no' ? PANETTI_FROM : senderFor(shop)
+  const replyTo = delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined
   if (!from || !process.env.POSTMARK_SERVER_TOKEN) throw new TrackingDeliveryError('Tracking email sender is not configured', 503)
 
-  const identity = { trackingMailReference: delivery.reference, trackingMailCarrier: delivery.carrier }
+  const identity = { trackingMailReference: mailReference, trackingMailCarrier: delivery.carrier }
   let claimed
   try {
     claimed = await db.order.updateMany({
@@ -60,12 +103,12 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   if (!claimed.count) {
     const existing = await db.order.findUnique({ where: { id: order.id },
       select: { trackingMailReference: true, trackingMailCarrier: true, trackingMailSentAt: true } })
-    if (existing?.trackingMailSentAt && existing.trackingMailReference === delivery.reference && existing.trackingMailCarrier === delivery.carrier)
-      return { status: 'already-sent' }
+    if (existing?.trackingMailSentAt && existing.trackingMailReference === mailReference && existing.trackingMailCarrier === delivery.carrier)
+      return { status: 'already-sent' as const }
     throw new TrackingDeliveryError('Order changed or tracking email already reserved. Check Postmark activity before retrying.', 409)
   }
   try {
-    await sendEmail(to, email.subject, email.text, { from, html: email.html })
+    await sendEmail(to, email.subject, email.text, { from, html: email.html, replyTo })
   } catch (error) {
     if (error instanceof PostmarkError && error.status >= 400 && error.status < 500) {
       await db.order.update({ where: { id: order.id }, data: { trackingMailClaimedAt: null } })
@@ -74,5 +117,5 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
     throw new TrackingDeliveryError('Delivery is unconfirmed. Check Postmark activity before retrying.', 502)
   }
   await db.order.update({ where: { id: order.id }, data: { trackingMailSentAt: new Date() } })
-  return { status: 'sent' }
+  return { status: 'sent' as const }
 }

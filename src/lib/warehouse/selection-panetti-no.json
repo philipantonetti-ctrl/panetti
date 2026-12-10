@@ -1,0 +1,524 @@
+[
+  {
+    "sample": "a",
+    "shop": "panetti.no",
+    "variant": "a",
+    "order": "34801",
+    "note": "oven only (approved design)",
+    "headline": "Snart er det pizzakveld",
+    "hero": "hero.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://panetti.no/tips-for-forste-steking/"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        1,
+        3999
+      ]
+    ]
+  },
+  {
+    "sample": "a2",
+    "shop": "panetti.no",
+    "variant": "a",
+    "order": "34802",
+    "note": "oven + accessories = oven variant",
+    "headline": "Snart er det pizzakveld",
+    "hero": "hero.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://panetti.no/tips-for-forste-steking/"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        1,
+        3999
+      ],
+      [
+        "PANPERPIZSHO",
+        1,
+        699
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        499
+      ]
+    ]
+  },
+  {
+    "sample": "a3",
+    "shop": "panetti.no",
+    "variant": "a",
+    "order": "34803",
+    "note": "oven + Vedlikeholdssett bundle (0 kr children)",
+    "headline": "Snart er det pizzakveld",
+    "hero": "hero.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://panetti.no/tips-for-forste-steking/"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        1,
+        3999
+      ],
+      [
+        "(no sku) pid 12624",
+        1,
+        1069.55
+      ],
+      [
+        "PANPIZPROCOV",
+        1,
+        0
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        0
+      ]
+    ]
+  },
+  {
+    "sample": "a4",
+    "shop": "panetti.no",
+    "variant": "a",
+    "order": "34804",
+    "note": "oven + free gift (0 kr line)",
+    "headline": "Snart er det pizzakveld",
+    "hero": "hero.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://panetti.no/tips-for-forste-steking/"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        1,
+        3999
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        0
+      ]
+    ]
+  },
+  {
+    "sample": "b",
+    "shop": "panetti.no",
+    "variant": "b",
+    "order": "34805",
+    "note": "PrimoMix only",
+    "headline": "Snart står PrimoMix på kjøkkenbenken",
+    "hero": "hero-primomix.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873",
+      "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874",
+      "https://help.panetti.no/no-NO/articles/kjokkenmaskin-327090"
+    ],
+    "lines": [
+      [
+        "PANPRIMIXBLA",
+        1,
+        4999
+      ]
+    ]
+  },
+  {
+    "sample": "b2",
+    "shop": "panetti.no",
+    "variant": "b",
+    "order": "34806",
+    "note": "ProMix + blender = mixer variant",
+    "headline": "Snart står ProMix på kjøkkenbenken",
+    "hero": "hero-promix.jpg",
+    "tiles": [
+      "https://panetti.no/promix-kjottkvern/",
+      "https://panetti.no/promix-rivetilbehor/",
+      "https://panetti.no/promix-pastamaker/"
+    ],
+    "lines": [
+      [
+        "PANPRIMIXPRO",
+        1,
+        6999
+      ],
+      [
+        "PANPRIMIXBLEND",
+        1,
+        999
+      ]
+    ]
+  },
+  {
+    "sample": "b3",
+    "shop": "panetti.no",
+    "variant": "b",
+    "order": "34807",
+    "note": "PrimoChef only",
+    "headline": "Snart står PrimoChef på kjøkkenbenken",
+    "hero": "hero-primochef.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/hva-kan-primochef-gjore-3740125",
+      "https://help.panetti.no/no-NO/hva-er-primochefs-automatiske-programmer-3755242",
+      "https://help.panetti.no/no-NO/hva-folger-med-i-esken-3740134"
+    ],
+    "lines": [
+      [
+        "PANPRICHE",
+        1,
+        6999
+      ]
+    ]
+  },
+  {
+    "sample": "c",
+    "shop": "panetti.no",
+    "variant": "c",
+    "order": "34808",
+    "note": "oven + mixer",
+    "headline": "Snart er kjøkkenet ditt komplett",
+    "hero": "hero-combo.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        1,
+        3999
+      ],
+      [
+        "PANPRIMIXBLA",
+        1,
+        4999
+      ]
+    ]
+  },
+  {
+    "sample": "d",
+    "shop": "panetti.no",
+    "variant": "d",
+    "order": "34809",
+    "note": "oven accessories only",
+    "headline": "Tilbehøret til ovnen er på vei",
+    "hero": "hero-oven-acc.jpg",
+    "tiles": [
+      "https://panetti.no/tips-for-forste-steking/",
+      "https://help.panetti.no/no-NO/ma-jeg-forvarme-pizzaovnen-583189",
+      "https://help.panetti.no/no-NO/hvordan-rengjor-jeg-pizzasteinen-586294"
+    ],
+    "lines": [
+      [
+        "PANPERPIZSHO",
+        1,
+        699
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        499
+      ],
+      [
+        "PANPIZSTO",
+        1,
+        499
+      ]
+    ]
+  },
+  {
+    "sample": "e",
+    "shop": "panetti.no",
+    "variant": "e",
+    "order": "34810",
+    "note": "ProMix accessories only",
+    "headline": "Tilbehøret til kjøkkenmaskinen er på vei",
+    "hero": "hero-promix-acc.jpg",
+    "tiles": [
+      "https://panetti.no/blender-pa-promix-kjokkenmaskin/",
+      "https://panetti.no/promix-rivetilbehor/"
+    ],
+    "lines": [
+      [
+        "PRIMIXPROMEAGRI",
+        1,
+        1299
+      ],
+      [
+        "PRIMIXPROPASMAK",
+        1,
+        1299
+      ]
+    ]
+  },
+  {
+    "sample": "e2",
+    "shop": "panetti.no",
+    "variant": "e",
+    "order": "34811",
+    "note": "PrimoMix accessories only",
+    "headline": "Tilbehøret til kjøkkenmaskinen er på vei",
+    "hero": "hero-primomix.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873",
+      "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874",
+      "https://help.panetti.no/no-NO/articles/kjokkenmaskin-327090"
+    ],
+    "lines": [
+      [
+        "PANPRIMIXKNEAD",
+        1,
+        399
+      ],
+      [
+        "PANPRIMIXWISK",
+        1,
+        399
+      ]
+    ]
+  },
+  {
+    "sample": "f1",
+    "shop": "panetti.no",
+    "variant": "f",
+    "order": "34812",
+    "note": "single accessory: pizzaspade",
+    "headline": "Pizzaspaden er på vei",
+    "hero": "acc-spade.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/tips-for-forste-steking/",
+      "https://panetti.no/den-perfekte-pizzadeigen/"
+    ],
+    "lines": [
+      [
+        "PANPERPIZSHO",
+        1,
+        699
+      ]
+    ]
+  },
+  {
+    "sample": "f2",
+    "shop": "panetti.no",
+    "variant": "f",
+    "order": "34813",
+    "note": "single accessory: PrimoMix kjøttkvern",
+    "headline": "Kjøttkvernen er på vei",
+    "hero": "acc-primomix-grinder.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874",
+      "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873",
+      "https://help.panetti.no/no-NO/articles/kjokkenmaskin-327090"
+    ],
+    "lines": [
+      [
+        "PANSTAMEAGRI",
+        1,
+        1299
+      ]
+    ]
+  },
+  {
+    "sample": "f3",
+    "shop": "panetti.no",
+    "variant": "f",
+    "order": "34814",
+    "note": "single accessory: PrimoMix visp",
+    "headline": "Vispen er på vei",
+    "hero": "acc-primomix-whisk.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874",
+      "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873",
+      "https://help.panetti.no/no-NO/articles/kjokkenmaskin-327090"
+    ],
+    "lines": [
+      [
+        "PANPRIMIXWISK",
+        1,
+        399
+      ]
+    ]
+  },
+  {
+    "sample": "f4",
+    "shop": "panetti.no",
+    "variant": "f",
+    "order": "34815",
+    "note": "bundle: parent has no SKU, children 0 kr",
+    "headline": "Vedlikeholdssettet er på vei",
+    "hero": "acc-kit.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/hvordan-rengjor-jeg-pizzasteinen-586294",
+      "https://panetti.no/tips-for-forste-steking/",
+      "https://help.panetti.no/no-NO/ma-jeg-forvarme-pizzaovnen-583189"
+    ],
+    "lines": [
+      [
+        "(no sku) pid 12624",
+        1,
+        1069.55
+      ],
+      [
+        "PANPIZPROCOV",
+        1,
+        0
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        0
+      ]
+    ]
+  },
+  {
+    "sample": "f5",
+    "shop": "panetti.no",
+    "variant": "f",
+    "order": "34816",
+    "note": "single accessory: ProMix blender",
+    "headline": "Blenderen er på vei",
+    "hero": "acc-promix-blender.jpg",
+    "tiles": [
+      "https://panetti.no/promix-kjottkvern/",
+      "https://panetti.no/promix-rivetilbehor/",
+      "https://panetti.no/promix-pastamaker/"
+    ],
+    "lines": [
+      [
+        "PANPRIMIXBLEND",
+        1,
+        999
+      ]
+    ]
+  },
+  {
+    "sample": "g",
+    "shop": "panetti.no",
+    "variant": "g",
+    "order": "34817",
+    "note": "2 x Pizzetta Pro (real order pattern)",
+    "headline": "To Pizzetta Pro-ovner er på vei",
+    "hero": "hero.jpg",
+    "tiles": [
+      "https://panetti.no/kom-i-gang-med-pizzetta-pro/",
+      "https://panetti.no/den-perfekte-pizzadeigen/",
+      "https://panetti.no/tips-for-forste-steking/"
+    ],
+    "lines": [
+      [
+        "PANPIZPRO",
+        2,
+        3999
+      ]
+    ]
+  },
+  {
+    "sample": "g2",
+    "shop": "panetti.no",
+    "variant": "g",
+    "order": "34818",
+    "note": "3 x pizzabørste",
+    "headline": "Tre pizzabørster er på vei",
+    "hero": "acc-brush.jpg",
+    "tiles": [
+      "https://help.panetti.no/no-NO/hvordan-rengjor-jeg-pizzasteinen-586294",
+      "https://panetti.no/tips-for-forste-steking/",
+      "https://help.panetti.no/no-NO/ma-jeg-forvarme-pizzaovnen-583189"
+    ],
+    "lines": [
+      [
+        "PANPIZOVEBRU",
+        3,
+        499
+      ]
+    ]
+  },
+  {
+    "sample": "h",
+    "shop": "panetti.no",
+    "variant": "h",
+    "order": "34819",
+    "note": "oven + mixer accessories, no machine",
+    "headline": "Tilbehøret ditt er på vei",
+    "hero": "hero-mixed-acc.jpg",
+    "tiles": [
+      "https://panetti.no/tips-for-forste-steking/",
+      "https://help.panetti.no/no-NO/hvordan-rengjor-jeg-pizzasteinen-586294",
+      "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874"
+    ],
+    "lines": [
+      [
+        "PANPERPIZSHO",
+        1,
+        699
+      ],
+      [
+        "PANPIZOVEBRU",
+        1,
+        499
+      ],
+      [
+        "PANPRIMIXWISK",
+        1,
+        399
+      ],
+      [
+        "PANPRIMIXKNEAD",
+        1,
+        399
+      ]
+    ]
+  },
+  {
+    "sample": "z",
+    "shop": "panetti.no",
+    "variant": "z",
+    "order": "34820",
+    "note": "unknown SKU -> generic",
+    "headline": "Bestillingen din er på vei",
+    "hero": null,
+    "tiles": [],
+    "lines": [
+      [
+        "PANNEW001",
+        1,
+        1299
+      ]
+    ]
+  },
+  {
+    "sample": "z2",
+    "shop": "panetti.no",
+    "variant": "z",
+    "order": "34821",
+    "note": "replacement order, all lines 0 kr (real: order 34728 pattern)",
+    "headline": "Bestillingen din er på vei",
+    "hero": null,
+    "tiles": [],
+    "lines": [
+      [
+        "PANPIZPRODOR",
+        1,
+        0
+      ],
+      [
+        "PPP-ST-001",
+        1,
+        0
+      ]
+    ]
+  }
+]

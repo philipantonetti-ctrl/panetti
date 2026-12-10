@@ -100,11 +100,21 @@ describe('sendEmail', () => {
 
     const body = JSON.parse((fn.mock.calls[0][1] as RequestInit).body as string)
     expect(body.From).toBe('support@panetti.no')
+    expect(body.ReplyTo).toBeUndefined()
     expect(body.Headers).toEqual([
       { Name: 'Message-ID', Value: '<a@panetti.no>' },
       { Name: 'In-Reply-To', Value: '<b@gmail.com>' },
     ])
     expect(r).toEqual({ postmarkId: 'pm-123' })
+  })
+
+  it('sends ReplyTo when the caller sets one', async () => {
+    const fn = ok()
+    vi.stubGlobal('fetch', fn)
+    await sendEmail('kari@example.com', 'Sporing', 'Hei', { from: 'Panetti <post@panetti.no>', replyTo: 'post@panetti.no' })
+    const body = JSON.parse((fn.mock.calls[0][1] as RequestInit).body as string)
+    expect(body.From).toBe('Panetti <post@panetti.no>')
+    expect(body.ReplyTo).toBe('post@panetti.no')
   })
 
   it('falls back to EMAIL_FROM and sends no Headers field when none are given', async () => {

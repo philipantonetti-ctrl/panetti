@@ -8,7 +8,13 @@ const parcelList = z.array(z.object({ piece: z.string(), consignment: z.string()
 const MINUTE = 60000
 const WEEK = 7 * 24 * 60 * MINUTE
 
-async function processReference(job: { parcels: unknown; reference: string; createdAt: Date }) {
+function lowestPiece(pieces: string[]) {
+  const digits = [...new Set(pieces.filter(p => /^\d+$/.test(p)))]
+  digits.sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
+  return digits
+}
+
+async function processReference(job: { parcels: unknown; reference: string; createdAt: Date }, now: Date) {
   if (Date.now() - job.createdAt.getTime() >= WEEK) return { result: 'Expired before sending', retry: false }
   const parcels = parcelList.parse(job.parcels)
   const numbers = [...new Set(parcels.flatMap(p => [p.piece, p.consignment]).filter(Boolean))]
@@ -21,15 +27,21 @@ async function processReference(job: { parcels: unknown; reference: string; crea
   if (!order?.shop.wooUrl) return { result: 'Waiting for a single matching order in transit', retry: true }
   const shop = new URL(order.shop.wooUrl).hostname.replace(/^www\./, '')
   const carrier = carrierForShop(shop)
-  if (!carrier) return { result: 'No automatic carrier for this webshop', retry: false }
-  const sent = await sendTracking({ shop, carrier, orderNumber: order.number, reference: job.reference }, false, undefined, order.id)
-  return { result: sent.status, retry: false }
+  if (!carrier) return { result: 'No automatic carrier for this webshop', retry: false, nextAttemptAt: undefined as Date | undefined }
+  const pieces = lowestPiece(parcels.map(p => p.piece))
+  const sent = await sendTracking({
+    shop, carrier, orderNumber: order.number, reference: pieces[0] ?? job.reference, parcels: pieces,
+  }, false, undefined, order.id, now)
+  if (sent.status === 'skipped') return { result: sent.reason, retry: false, nextAttemptAt: undefined as Date | undefined }
+  if (sent.status === 'waiting') return { result: sent.reason, retry: true, nextAttemptAt: sent.until }
+  if (sent.status === 'dry-run') return { result: sent.reason, retry: true, nextAttemptAt: undefined as Date | undefined }
+  return { result: sent.status, retry: false, nextAttemptAt: undefined as Date | undefined }
 }
 
 /** Claim before doing network I/O. A stopped worker leaves a recoverable lease.
  * The order reservation in sendTracking also protects against repeat files and
  * manual sends, including a timeout after Postmark accepted the message. */
-export async function processReportMail(deadline: number) {
+export async function processReportMail(deadline: number, now = new Date()) {
   const jobs = await db.reportTrackingEmail.findMany({
     where: { nextAttemptAt: { lte: new Date() } },
     orderBy: [{ nextAttemptAt: 'asc' }, { id: 'asc' }], take: 100,
@@ -44,14 +56,14 @@ export async function processReportMail(deadline: number) {
     if (!claimed.count) continue
     let outcome
     try {
-      outcome = await processReference(job)
+      outcome = await processReference(job, now)
     } catch (error) {
-      outcome = { result: error instanceof TrackingDeliveryError ? error.message : 'Could not process the reference', retry: true }
+      outcome = { result: error instanceof TrackingDeliveryError ? error.message : 'Could not process the reference', retry: true, nextAttemptAt: undefined as Date | undefined }
       if (!(error instanceof TrackingDeliveryError)) console.error('Warehouse tracking job failed', job.id, error)
     }
     await db.reportTrackingEmail.updateMany({
       where: { id: job.id, nextAttemptAt: lease },
-      data: { result: outcome.result, nextAttemptAt: outcome.retry ? new Date(Date.now() + 30 * MINUTE) : null },
+      data: { result: outcome.result, nextAttemptAt: outcome.retry ? (outcome.nextAttemptAt ?? new Date(Date.now() + 30 * MINUTE)) : null },
     })
     processed++
     if (outcome.result === 'sent') sent++
