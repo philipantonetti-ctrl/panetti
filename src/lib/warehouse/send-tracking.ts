@@ -5,6 +5,7 @@ import { senderFor } from '../delivery/pickup-reminders'
 import { PostmarkError, sendEmail } from '../email/send'
 import { EXCLUDED_STATUSES } from '../metrics/types'
 import { trackingEmail, type TrackingDelivery } from './tracking-mail'
+import { trackingOrderDetails } from './tracking-order-details'
 
 export class TrackingDeliveryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -13,7 +14,7 @@ export class TrackingDeliveryError extends Error {
 export async function sendTracking(delivery: TrackingDelivery, preview = false, expectedRecipient?: string, expectedOrderId?: string) {
   const shops = await db.shop.findMany({
     where: { active: true, wooUrl: { not: null } },
-    select: { id: true, name: true, wooUrl: true, reminderSenderEmail: true,
+    select: { id: true, name: true, wooUrl: true, wooKey: true, wooSecret: true, reminderSenderEmail: true,
       mailboxes: { where: { active: true }, orderBy: { createdAt: 'asc' }, take: 1, select: { address: true } } },
   })
   const matches = shops.filter(s => {
@@ -23,7 +24,9 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   const shop = matches[0]
   const orders = await db.order.findMany({
     where: { shopId: shop.id, number: delivery.orderNumber, b2bCustomerId: null },
-    take: 2, select: { id: true, customerName: true, customerEmail: true, status: true },
+    take: 2, select: { id: true, customerName: true, customerEmail: true, status: true, externalId: true, number: true, total: true, placedAt: true, currency: true,
+      items: { orderBy: { id: 'asc' }, select: { name: true, quantity: true, product: { select: { imageUrl: true } } } },
+      shipments: { where: { dismissedAt: null }, select: { handedInAt: true, collectedAt: true } } },
   })
   if (orders.length !== 1) throw new TrackingDeliveryError('Expected one matching webshop order', 409)
   const order = orders[0]
@@ -33,7 +36,10 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   const to = order.customerEmail?.trim()
   if (!to || !/^[^\s,;@<>]+@[^\s,;@<>]+\.[^\s,;@<>]+$/.test(to)) throw new TrackingDeliveryError('This order has no usable customer email', 409)
   if (expectedRecipient !== undefined && expectedRecipient !== to) throw new TrackingDeliveryError('Customer email changed. Preview the order again.', 409)
-  const email = trackingEmail({ ...delivery, name: order.customerName, brand: brandOf(shop.name), english: !delivery.shop.endsWith('.no') })
+  const panetti = /^panetti\.(no|se|dk|fi|de|com)$/.test(delivery.shop)
+  const email = trackingEmail({ ...delivery, name: order.customerName, brand: brandOf(shop.name), english: !delivery.shop.endsWith('.no'), panetti,
+    details: panetti ? await trackingOrderDetails(order, shop) : undefined,
+    support: shop.mailboxes[0]?.address ?? (delivery.shop === 'panetti.no' ? 'post@panetti.no' : undefined) })
   if (preview) return { status: 'preview', to, ...email }
   const from = senderFor(shop)
   if (!from || !process.env.POSTMARK_SERVER_TOKEN) throw new TrackingDeliveryError('Tracking email sender is not configured', 503)

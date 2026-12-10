@@ -1,6 +1,7 @@
 import { SaxesParser } from 'saxes'
 import { firstNameOf } from '../delivery/pickup-reminder-text'
 import { carrierForShop, type TrackingCarrier } from './shop-carrier'
+import { escapeHtml, renderPanettiEmail, type TrackingOrderDetails } from './panetti-email'
 
 export type TrackingDelivery = { shop: string; orderNumber: string; reference: string; carrier: TrackingCarrier }
 export class TrackingInputError extends Error {}
@@ -56,11 +57,9 @@ export function readTrackingDelivery(xml: string): TrackingDelivery {
   return { shop, orderNumber, reference, carrier }
 }
 
-function escapeHtml(value: string) {
-  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
-
-export function trackingEmail(input: Omit<TrackingDelivery, 'shop'> & { name: string | null; brand: string; english?: boolean }) {
+export function trackingEmail(input: Omit<TrackingDelivery, 'shop'> & {
+  name: string | null; brand: string; english?: boolean; panetti?: boolean; details?: TrackingOrderDetails; support?: string
+}) {
   const { orderNumber, reference, brand, english } = input
   const carrier = input.carrier === 'BRING' ? 'Bring' : 'DHL'
   const id = encodeURIComponent(reference)
@@ -75,6 +74,11 @@ export function trackingEmail(input: Omit<TrackingDelivery, 'shop'> & { name: st
   const button = english ? 'Track your order' : 'Spor bestillingen din'
   const ref = (english ? 'Reference' : 'Referanse') + ': ' + reference
   const text = [brand, subject, hello, intro, button + ': ' + url, ref].join('\n\n')
+  if (input.panetti) {
+    const html = renderPanettiEmail({ english: Boolean(english), number: orderNumber, reference, carrier, url, hello, intro, button,
+      details: input.details, support: input.support })
+    return { subject, text, html }
+  }
   const html = `<!doctype html><html lang="${english ? 'en' : 'nb'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;background:#f5f3ef;font:16px/1.6 Arial,sans-serif;color:#262821">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 14px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#fff;border-top:4px solid #324438"><tr><td style="padding:28px">

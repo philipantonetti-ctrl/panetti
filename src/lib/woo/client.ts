@@ -390,11 +390,11 @@ export async function enableWebhook(creds: WooCredentials, id: number): Promise<
 }
 
 /** One order exactly as the store returns it, for diagnostics. Read only. */
-export async function fetchOrderRaw(creds: WooCredentials, orderId: string): Promise<Record<string, unknown>> {
+export async function fetchOrderRaw(creds: WooCredentials, orderId: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<Record<string, unknown>> {
   const auth = Buffer.from(`${creds.key}:${creds.secret}`).toString('base64')
   const res = await fetch(`${creds.url.replace(/\/$/, '')}/wp-json/wc/v3/orders/${encodeURIComponent(orderId)}`, {
     headers: { Authorization: `Basic ${auth}` },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   })
   if (!res.ok) throw await wooError(res)
   return readJson<Record<string, unknown>>(res, 'the order')

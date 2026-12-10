@@ -16,7 +16,7 @@ const xml = '<NYCE.LOGIC><Data><CustomerOrderDelivery><CustomerOrders><CustomerO
 const request = (token = 'secret') => POST(new Request('https://example.test/api/webhooks/s3pl/tracking', {
   method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: xml,
 }))
-const order = { id: 'o1', customerName: 'Anna', customerEmail: 'anna@example.test' }
+const order = { id: 'o1', customerName: 'Anna', customerEmail: 'anna@example.test', placedAt: new Date(), total: 499000, currency: 'NOK', items: [], shipments: [] }
 beforeEach(() => {
   vi.resetAllMocks()
   vi.stubEnv('S3PL_TRACKING_SECRET', 'secret')
