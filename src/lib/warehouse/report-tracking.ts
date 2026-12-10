@@ -8,6 +8,11 @@ export function trustedReportSender(body: { FromFull?: { Email?: unknown }; Head
   return /\benvelope-from="?([^";\s]+)/i.exec(spf)?.[1].toLowerCase() === expected
 }
 
+/** Customer tracking mail is queued only for a fresh LTAS end-of-day file whose SPF result is a pass. */
+export function queuesCustomerTracking(filename: string, body: { FromFull?: { Email?: unknown }; Headers?: unknown }, receivedAt = new Date()) {
+  return isRecentWarehouseReport(filename, receivedAt) && trustedReportSender(body)
+}
+
 export function isRecentWarehouseReport(filename: string, receivedAt = new Date()) {
   const date = /^LTAS_EoD_Exp_Report_(\d{4}-\d{2}-\d{2})_\d{2}-\d{2}\.xlsx$/i.exec(filename)?.[1]
   if (!date) return false

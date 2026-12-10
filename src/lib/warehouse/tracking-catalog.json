@@ -1,0 +1,644 @@
+{
+  "products": [
+    {
+      "sku": "PANPIZPRO",
+      "pid": "20532",
+      "name": "Panetti Pizzetta Pro – Elektrisk pizzaovn",
+      "kind": "oven",
+      "family": "pizzetta",
+      "price": 3999,
+      "short": "Pizzetta Pro",
+      "plural": "Pizzetta Pro-ovner",
+      "img": "pizzetta",
+      "url": "https://panetti.no/panetti-pizzetta-pro-elektrisk-pizzaovn/",
+      "fits": null,
+      "what": null,
+      "tiles": null
+    },
+    {
+      "sku": "PANPERPIZSHO",
+      "pid": "8699",
+      "name": "Perforert Pizzaspade",
+      "kind": "oven_acc",
+      "family": "pizzetta",
+      "price": 699,
+      "short": "Pizzaspaden",
+      "plural": "pizzaspader",
+      "img": "spade",
+      "url": "https://panetti.no/perforert-pizzaspade/",
+      "fits": "Pizzetta Pro",
+      "what": "Den perforerte spaden hjelper deg å skyve pizzaen trygt inn i og ut av ovnen.",
+      "tiles": [
+        "guide_start",
+        "guide_tips",
+        "guide_dough"
+      ]
+    },
+    {
+      "sku": "PANPIZOVEBRU",
+      "pid": "8720",
+      "name": "Pizzabørste 2-i-1",
+      "kind": "oven_acc",
+      "family": "pizzetta",
+      "price": 499,
+      "short": "Pizzabørsten",
+      "plural": "pizzabørster",
+      "img": "brush",
+      "url": "https://panetti.no/pizzaborste-2-i-1/",
+      "fits": "Pizzetta Pro",
+      "what": "Bruk børsten til å rengjøre pizzasteinen når ovnen har kjølt seg helt ned.",
+      "tiles": [
+        "help_stone",
+        "guide_tips",
+        "help_preheat"
+      ]
+    },
+    {
+      "sku": "PANPIZPROCOV",
+      "pid": "8735",
+      "name": "Pizzaovntrekk",
+      "kind": "oven_acc",
+      "family": "pizzetta",
+      "price": 499,
+      "short": "Pizzaovntrekket",
+      "plural": "pizzaovntrekk",
+      "img": "cover",
+      "url": "https://panetti.no/pizzaovntrekk/",
+      "fits": "Pizzetta Pro",
+      "what": "Trekket beskytter Pizzetta Pro mellom hver gang du baker.",
+      "tiles": [
+        "guide_start",
+        "guide_tips",
+        "help_preheat"
+      ]
+    },
+    {
+      "sku": "PANPIZSTO",
+      "pid": "8742",
+      "name": "Pizzastein",
+      "kind": "oven_acc",
+      "family": "pizzetta",
+      "price": 499,
+      "short": "Pizzasteinen",
+      "plural": "pizzasteiner",
+      "img": "stone",
+      "url": "https://panetti.no/pizzastein/",
+      "fits": "Pizzetta Pro",
+      "what": "Pizzasteinen gir pizzaen din en sprø bunn. Rengjør den aldri med såpe.",
+      "tiles": [
+        "help_stone",
+        "help_preheat",
+        "guide_tips"
+      ]
+    },
+    {
+      "sku": "12624",
+      "pid": "12624",
+      "name": "Vedlikeholdssett",
+      "kind": "oven_acc",
+      "family": "pizzetta",
+      "price": 1069.55,
+      "short": "Vedlikeholdssettet",
+      "plural": "vedlikeholdssett",
+      "img": "kit",
+      "url": "https://panetti.no/vedlikeholdssett/",
+      "fits": "Pizzetta Pro",
+      "what": "Settet har ovntrekk og 2-i-1-børste, så ovnen holder seg i form.",
+      "tiles": [
+        "help_stone",
+        "guide_tips",
+        "help_preheat"
+      ]
+    },
+    {
+      "sku": "PANPIZPRODOR",
+      "pid": "21630",
+      "name": "Panetti Pizzetta Pro Door",
+      "kind": "oven_part",
+      "family": "pizzetta",
+      "price": 150,
+      "short": "Ovnsdøren",
+      "plural": "ovnsdører",
+      "img": null,
+      "url": null,
+      "fits": "Pizzetta Pro",
+      "what": "Reservedelen til Pizzetta Pro-ovnen din er på vei.",
+      "tiles": null
+    },
+    {
+      "sku": "PANPIZPROMAIN",
+      "pid": "29528",
+      "name": "Pizzetta Pro Main Unit",
+      "kind": "oven_part",
+      "family": "pizzetta",
+      "price": 0,
+      "short": "Ovnsenheten",
+      "plural": "ovnsenheter",
+      "img": null,
+      "url": null,
+      "fits": "Pizzetta Pro",
+      "what": "Reservedelen til Pizzetta Pro-ovnen din er på vei.",
+      "tiles": null
+    },
+    {
+      "sku": "PPP-ST-001",
+      "pid": "1734",
+      "name": "Panetti Pizzeta Primo Stone",
+      "kind": "oven_part",
+      "family": "pizzetta",
+      "price": 0,
+      "short": "Pizzasteinen",
+      "plural": "pizzasteiner",
+      "img": "stone",
+      "url": null,
+      "fits": "Pizzetta",
+      "what": "Pizzasteinen din er på vei.",
+      "tiles": null
+    },
+    {
+      "sku": "PANPRIMIXBLA",
+      "pid": "9208",
+      "name": "Panetti PrimoMix Kjøkkenmaskin",
+      "kind": "mixer",
+      "family": "primomix",
+      "price": 4999,
+      "short": "PrimoMix",
+      "plural": "PrimoMix-maskiner",
+      "img": "primomix",
+      "url": "https://panetti.no/primomix-kjokkenmaskin/",
+      "fits": null,
+      "what": null,
+      "tiles": null
+    },
+    {
+      "sku": "PANPRIMIXPRO",
+      "pid": "23922",
+      "name": "Panetti ProMix Kjøkkenmaskin",
+      "kind": "mixer",
+      "family": "promix",
+      "price": 6999,
+      "short": "ProMix",
+      "plural": "ProMix-maskiner",
+      "img": "promix",
+      "url": "https://panetti.no/panetti-promix-kjokkenmaskin/",
+      "fits": null,
+      "what": null,
+      "tiles": null
+    },
+    {
+      "sku": "PANPRICHE",
+      "pid": "15914",
+      "name": "Panetti PrimoChef - Smart kjøkkenassistent",
+      "kind": "mixer",
+      "family": "primochef",
+      "price": 6999,
+      "short": "PrimoChef",
+      "plural": "PrimoChef-maskiner",
+      "img": "primochef",
+      "url": "https://panetti.no/primochef-smart-kjokkenassistent/",
+      "fits": null,
+      "what": null,
+      "tiles": null
+    },
+    {
+      "sku": "PANPRIMIXBLEND",
+      "pid": "24226",
+      "name": "ProMix Blender",
+      "kind": "mixer_acc",
+      "family": "promix",
+      "price": 999,
+      "short": "Blenderen",
+      "plural": "blendere",
+      "img": "promix-blender",
+      "url": "https://panetti.no/blender-pa-promix-kjokkenmaskin/",
+      "fits": "ProMix",
+      "what": "Blenderen er laget for ProMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "promix_blender",
+        "promix_grinder",
+        "promix_pasta"
+      ]
+    },
+    {
+      "sku": "PRIMIXPROMEAGRI",
+      "pid": "24243",
+      "name": "ProMix Kjøttkvern",
+      "kind": "mixer_acc",
+      "family": "promix",
+      "price": 1299,
+      "short": "Kjøttkvernen",
+      "plural": "kjøttkverner",
+      "img": "promix-grinder",
+      "url": "https://panetti.no/promix-kjottkvern/",
+      "fits": "ProMix",
+      "what": "Kjøttkvernen settes på ProMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "promix_blender",
+        "promix_grinder",
+        "promix_pasta"
+      ]
+    },
+    {
+      "sku": "PRIMIXPROSALSHR",
+      "pid": "24254",
+      "name": "ProMix Rivetilbehør",
+      "kind": "mixer_acc",
+      "family": "promix",
+      "price": 1299,
+      "short": "Rivetilbehøret",
+      "plural": "rivetilbehør",
+      "img": "promix-shredder",
+      "url": "https://panetti.no/promix-rivetilbehor/",
+      "fits": "ProMix",
+      "what": "Rivetilbehøret settes på ProMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "promix_blender",
+        "promix_grinder",
+        "promix_pasta"
+      ]
+    },
+    {
+      "sku": "PRIMIXPROPASMAK",
+      "pid": "24256",
+      "name": "ProMix Pastarulle",
+      "kind": "mixer_acc",
+      "family": "promix",
+      "price": 1299,
+      "short": "Pastarullen",
+      "plural": "pastaruller",
+      "img": "promix-pasta",
+      "url": "https://panetti.no/promix-pastamaker/",
+      "fits": "ProMix",
+      "what": "Pastarullen settes på ProMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "promix_blender",
+        "promix_grinder",
+        "promix_pasta"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXBOW7L",
+      "pid": "24620",
+      "name": "ProMix Stainless Steel Bowl 7L",
+      "kind": "mixer_acc",
+      "family": "promix",
+      "price": 1499,
+      "short": "Miksebollen",
+      "plural": "miksebolle",
+      "img": null,
+      "url": null,
+      "fits": "ProMix",
+      "what": "Den ekstra miksebollen (7 L) passer til ProMix.",
+      "tiles": [
+        "promix_blender",
+        "promix_grinder",
+        "promix_pasta"
+      ]
+    },
+    {
+      "sku": "PANSTAMEAGRI",
+      "pid": "14559",
+      "name": "PrimoMix kjøttkvern",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 1299,
+      "short": "Kjøttkvernen",
+      "plural": "kjøttkverner",
+      "img": "primomix-grinder",
+      "url": "https://panetti.no/kjottkvern/",
+      "fits": "PrimoMix",
+      "what": "Kjøttkvernen settes på PrimoMix-kjøkkenmaskinen din. Tilbehøret tåler ikke oppvaskmaskin.",
+      "tiles": [
+        "mix_dish",
+        "mix_knead",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANSTASALMAK",
+      "pid": "14639",
+      "name": "PrimoMix råkostapparat",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 999,
+      "short": "Råkostapparatet",
+      "plural": "råkostapparater",
+      "img": "primomix-shredder",
+      "url": "https://panetti.no/rakostapparat/",
+      "fits": "PrimoMix",
+      "what": "Råkostapparatet settes på PrimoMix-kjøkkenmaskinen din. Tilbehøret tåler ikke oppvaskmaskin.",
+      "tiles": [
+        "mix_dish",
+        "mix_knead",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANSTAPASMAK",
+      "pid": "14633",
+      "name": "PrimoMix pastamaskin",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 1499,
+      "short": "Pastamaskinen",
+      "plural": "pastamaskiner",
+      "img": null,
+      "url": "https://panetti.no/3-in-1-pastamaskin/",
+      "fits": "PrimoMix",
+      "what": "Pastamaskinen settes på PrimoMix. Tørk den av med en tørr eller lett fuktig klut, aldri i vann.",
+      "tiles": [
+        "mix_dish",
+        "mix_knead",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXKNEAD",
+      "pid": "12350",
+      "name": "PrimoMix Kitchen Machine Kneader Attachment",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 399,
+      "short": "Deigkroken",
+      "plural": "deigkroker",
+      "img": "primomix-hook",
+      "url": "https://panetti.no/primomix-kitchen-machine-kneader-attachment/",
+      "fits": "PrimoMix",
+      "what": "Deigkroken er laget for PrimoMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "mix_knead",
+        "mix_dish",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXBEATER",
+      "pid": "12348",
+      "name": "PrimoMix Kitchen Machine Beater Attachment",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 399,
+      "short": "Den flate vispen",
+      "plural": "flate visper",
+      "img": "primomix-beater",
+      "url": "https://panetti.no/primomix-kitchen-machine-beater-attachment/",
+      "fits": "PrimoMix",
+      "what": "Den flate vispen er laget for PrimoMix-kjøkkenmaskinen din.",
+      "tiles": [
+        "mix_dish",
+        "mix_knead",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXWISK",
+      "pid": "12346",
+      "name": "PrimoMix Kitchen Machine Whisk Attachment",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 399,
+      "short": "Vispen",
+      "plural": "visper",
+      "img": "primomix-whisk",
+      "url": "https://panetti.no/primomix-kitchen-machine-wisk-attachment/",
+      "fits": "PrimoMix",
+      "what": "Vispen er laget for PrimoMix-kjøkkenmaskinen din, og tåler oppvaskmaskin.",
+      "tiles": [
+        "mix_dish",
+        "mix_knead",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXBOWL",
+      "pid": "12344",
+      "name": "PrimoMix Stainless Steel Bowl",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 899,
+      "short": "Miksebollen",
+      "plural": "miksebolle",
+      "img": null,
+      "url": "https://panetti.no/primomix-stainless-steel-bowl/",
+      "fits": "PrimoMix",
+      "what": "Den ekstra miksebollen passer til PrimoMix.",
+      "tiles": [
+        "mix_knead",
+        "mix_dish",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PANPRIMIXCOV",
+      "pid": "12352",
+      "name": "PrimoMix Kitchen Machine Dust Cover",
+      "kind": "mixer_acc",
+      "family": "primomix",
+      "price": 399,
+      "short": "Støvdekselet",
+      "plural": "støvdeksler",
+      "img": null,
+      "url": "https://panetti.no/primomix-kitchen-machine-dust-cover/",
+      "fits": "PrimoMix",
+      "what": "Støvdekselet beskytter PrimoMix mellom hver bruk.",
+      "tiles": [
+        "mix_knead",
+        "mix_dish",
+        "mix_faq"
+      ]
+    },
+    {
+      "sku": "PC-CK-BOWL",
+      "pid": "21651",
+      "name": "PrimoChef Cooking Bowl",
+      "kind": "mixer_acc",
+      "family": "primochef",
+      "price": 1499,
+      "short": "Kokebollen",
+      "plural": "kokeboller",
+      "img": "primochef-bowl",
+      "url": null,
+      "fits": "PrimoChef",
+      "what": "Den ekstra kokebollen er laget for PrimoChef.",
+      "tiles": [
+        "chef_can",
+        "chef_prog",
+        "chef_box"
+      ]
+    }
+  ],
+  "tiles": {
+    "guide_dough": {
+      "file": "tile-deig.jpg",
+      "alt": "Nystekt pizza tas ut av Pizzetta Pro",
+      "title": "Den perfekte pizzadeigen",
+      "blurb": "Napolitansk deig, steg for steg.",
+      "url": "https://panetti.no/den-perfekte-pizzadeigen/"
+    },
+    "guide_start": {
+      "file": "tile-start.jpg",
+      "alt": "Pizzetta Pro på kjøkkenbenken",
+      "title": "Kom i gang",
+      "blurb": "Slik slår du på Pizzetta Pro.",
+      "url": "https://panetti.no/kom-i-gang-med-pizzetta-pro/"
+    },
+    "guide_tips": {
+      "file": "tile-tips.jpg",
+      "alt": "Pizza som stekes i Pizzetta Pro",
+      "title": "Tips før første steking",
+      "blurb": "Forvarm 20 minutter for sprø pizza.",
+      "url": "https://panetti.no/tips-for-forste-steking/"
+    },
+    "help_preheat": {
+      "file": "tile-oven-preheat.jpg",
+      "alt": "Pizzetta Pro sett forfra",
+      "title": "Må jeg forvarme ovnen?",
+      "blurb": "Vi anbefaler 20 minutter.",
+      "url": "https://help.panetti.no/no-NO/ma-jeg-forvarme-pizzaovnen-583189"
+    },
+    "help_stone": {
+      "file": "tile-oven-stone.jpg",
+      "alt": "Pizzastein og børste",
+      "title": "Rengjøre pizzasteinen",
+      "blurb": "La ovnen kjøle seg helt ned først.",
+      "url": "https://help.panetti.no/no-NO/hvordan-rengjor-jeg-pizzasteinen-586294"
+    },
+    "mix_knead": {
+      "file": "tile-mix-knead.jpg",
+      "alt": "Deigkrok til PrimoMix",
+      "title": "Maks kapasitet for elting",
+      "blurb": "Opptil 1 000 g mel og 500 g væske.",
+      "url": "https://help.panetti.no/no-NO/hva-er-maks-kapasitet-for-elting-2619873"
+    },
+    "mix_dish": {
+      "file": "tile-mix-dish.jpg",
+      "alt": "Visp til PrimoMix",
+      "title": "Rengjøring og oppvask",
+      "blurb": "Se hvilke deler som tåler oppvaskmaskin.",
+      "url": "https://help.panetti.no/no-NO/er-delene-oppvaskmaskinsikre-2619874"
+    },
+    "mix_faq": {
+      "file": "tile-mix-all.jpg",
+      "alt": "PrimoMix kjøkkenmaskin",
+      "title": "Spørsmål om kjøkkenmaskinen",
+      "blurb": "Svar fra vårt hjelpesenter.",
+      "url": "https://help.panetti.no/no-NO/articles/kjokkenmaskin-327090"
+    },
+    "chef_can": {
+      "file": "tile-chef-can.jpg",
+      "alt": "PrimoChef på kjøkkenbenken",
+      "title": "Hva kan PrimoChef gjøre?",
+      "blurb": "Over 20 funksjoner i én maskin.",
+      "url": "https://help.panetti.no/no-NO/hva-kan-primochef-gjore-3740125"
+    },
+    "chef_prog": {
+      "file": "tile-chef-programs.jpg",
+      "alt": "PrimoChef med ferdig mat",
+      "title": "Automatiske programmer",
+      "blurb": "Slik fungerer programmene.",
+      "url": "https://help.panetti.no/no-NO/hva-er-primochefs-automatiske-programmer-3755242"
+    },
+    "chef_box": {
+      "file": "tile-chef-box.jpg",
+      "alt": "PrimoChef med tilbehør",
+      "title": "Hva følger med i esken?",
+      "blurb": "Alle deler og tilbehør.",
+      "url": "https://help.panetti.no/no-NO/hva-folger-med-i-esken-3740134"
+    },
+    "promix_blender": {
+      "file": "tile-promix-blender.jpg",
+      "alt": "ProMix Blender",
+      "title": "ProMix Blender",
+      "blurb": "Tilbehør til ProMix.",
+      "url": "https://panetti.no/blender-pa-promix-kjokkenmaskin/"
+    },
+    "promix_grinder": {
+      "file": "tile-promix-grinder.jpg",
+      "alt": "ProMix Kjøttkvern",
+      "title": "ProMix Kjøttkvern",
+      "blurb": "Tilbehør til ProMix.",
+      "url": "https://panetti.no/promix-kjottkvern/"
+    },
+    "promix_shredder": {
+      "file": "tile-promix-shredder.jpg",
+      "alt": "ProMix Rivetilbehør",
+      "title": "ProMix Rivetilbehør",
+      "blurb": "Tilbehør til ProMix.",
+      "url": "https://panetti.no/promix-rivetilbehor/"
+    },
+    "promix_pasta": {
+      "file": "tile-promix-pasta.jpg",
+      "alt": "ProMix Pastarulle",
+      "title": "ProMix Pastarulle",
+      "blurb": "Tilbehør til ProMix.",
+      "url": "https://panetti.no/promix-pastamaker/"
+    }
+  },
+  "hero": {
+    "pizzetta": {
+      "file": "hero.jpg",
+      "alt": "Panetti Pizzetta Pro i et kjøkken, med nystekt pizza"
+    },
+    "promix": {
+      "file": "hero-promix.jpg",
+      "alt": "Mor og datter baker med ProMix-kjøkkenmaskinen"
+    },
+    "primomix": {
+      "file": "hero-primomix.jpg",
+      "alt": "PrimoMix-kjøkkenmaskin med tilbehør"
+    },
+    "primochef": {
+      "file": "hero-primochef.jpg",
+      "alt": "Familie lager mat med PrimoChef"
+    },
+    "promix_acc": {
+      "file": "hero-promix-acc.jpg",
+      "alt": "ProMix med tilbehør på kjøkkenbenken"
+    },
+    "oven_acc": {
+      "file": "hero-oven-acc.jpg",
+      "alt": "Pizzabaking med spade i Pizzetta Pro"
+    },
+    "combo": {
+      "file": "hero-combo.jpg",
+      "alt": "Pizzetta Pro og kjøkkenmaskin fra Panetti"
+    },
+    "mixed_acc": {
+      "file": "hero-mixed-acc.jpg",
+      "alt": "Tilbehør til pizzaovn og kjøkkenmaskin"
+    }
+  },
+  "promixAtt": {
+    "PANPRIMIXBLEND": "promix_blender",
+    "PRIMIXPROMEAGRI": "promix_grinder",
+    "PRIMIXPROSALSHR": "promix_shredder",
+    "PRIMIXPROPASMAK": "promix_pasta"
+  },
+  "mixerTiles": {
+    "primomix": [
+      "mix_knead",
+      "mix_dish",
+      "mix_faq"
+    ],
+    "primochef": [
+      "chef_can",
+      "chef_prog",
+      "chef_box"
+    ],
+    "promix": [
+      "promix_blender",
+      "promix_grinder",
+      "promix_pasta"
+    ]
+  },
+  "ovenTiles": [
+    "guide_start",
+    "guide_dough",
+    "guide_tips"
+  ],
+  "ovenAccTiles": [
+    "guide_tips",
+    "help_preheat",
+    "help_stone"
+  ]
+}

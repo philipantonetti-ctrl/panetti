@@ -25,7 +25,9 @@ export function TrackingEmailPanel({ sample }: { sample: string }) {
       if (data.status === 'preview') setPreview(data)
       else {
         setPreview(null)
-        setMessage(data.status === 'already-sent' ? 'This tracking email was already sent.' : 'Tracking email sent.')
+        setMessage(data.status === 'already-sent' ? 'This tracking email was already sent.'
+          : data.status === 'dry-run' || data.status === 'skipped' || data.status === 'waiting' ? (data.reason || data.status)
+          : 'Tracking email sent.')
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not reach the server.')

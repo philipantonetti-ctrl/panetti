@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'crypto'
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { importWarehouseFile } from '@/lib/bring/import'
-import { isRecentWarehouseReport, trustedReportSender } from '@/lib/warehouse/report-tracking'
+import { isRecentWarehouseReport, queuesCustomerTracking } from '@/lib/warehouse/report-tracking'
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
@@ -253,7 +253,7 @@ export async function POST(req: Request) {
 
     try {
       const report = isRecentWarehouseReport(filename)
-      const notifyCustomers = report && trustedReportSender(body)
+      const notifyCustomers = queuesCustomerTracking(filename, body)
       const r = await importWarehouseFile(buf, filename, 'EMAIL', { deadline, ...(notifyCustomers && { notifyCustomers }) })
       results.push({ filename, linked: r.linked })
 

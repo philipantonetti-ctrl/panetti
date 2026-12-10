@@ -18,6 +18,10 @@ it('previews without a reservation and accepts only one send for concurrent deli
     const delivery = { shop: host, orderNumber: order.number, reference: 'LEDTEK-' + id, carrier: 'DHL' } as const
     vi.stubEnv('POSTMARK_SERVER_TOKEN', 'test')
     vi.stubEnv('EMAIL_FROM', 'shop@example.test')
+    vi.stubEnv('TRACKING_EMAIL_SHOPS', host)
+    vi.stubEnv('TRACKING_EMAIL_GOLIVE_AT', '2020-01-01T00:00:00Z')
+    vi.stubEnv('TRACKING_EMAIL_KILL_SWITCH', 'off')
+    vi.stubEnv('TRACKING_EMAIL_DRY_RUN', 'off')
     vi.mocked(sendEmail).mockResolvedValue({ postmarkId: 'mock' })
     expect(await sendTracking(delivery, true)).toMatchObject({ to: 'customer@example.test', status: 'preview' })
     expect(sendEmail).not.toHaveBeenCalled()

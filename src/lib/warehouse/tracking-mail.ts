@@ -2,8 +2,16 @@ import { SaxesParser } from 'saxes'
 import { firstNameOf } from '../delivery/pickup-reminder-text'
 import { carrierForShop, type TrackingCarrier } from './shop-carrier'
 import { escapeHtml, renderPanettiEmail, type TrackingOrderDetails } from './panetti-email'
+import { renderPremiumTrackingEmail, type PremiumLine } from './tracking-mail-premium'
 
-export type TrackingDelivery = { shop: string; orderNumber: string; reference: string; carrier: TrackingCarrier }
+export type TrackingDelivery = {
+  shop: string
+  orderNumber: string
+  reference: string
+  carrier: TrackingCarrier
+  /** Piece numbers already linked. The lowest one is the sent-marker when the caller has them. */
+  parcels?: string[]
+}
 export class TrackingInputError extends Error {}
 
 // Names inside NYCE's CustomerOrderDeliveryCustomProperty records. These can
@@ -58,10 +66,23 @@ export function readTrackingDelivery(xml: string): TrackingDelivery {
 }
 
 export function trackingEmail(input: Omit<TrackingDelivery, 'shop'> & {
+  shop?: string
   name: string | null; brand: string; english?: boolean; panetti?: boolean; details?: TrackingOrderDetails; support?: string
+  lines?: PremiumLine[]; orderDate?: Date; orderTotal?: number; address?: string[]
 }) {
   const { orderNumber, reference, brand, english } = input
   const carrier = input.carrier === 'BRING' ? 'Bring' : 'DHL'
+  // panetti.no gets the approved premium template. Other shops keep the plain letter until their own rollout.
+  if ((input.shop === 'panetti.no' || input.panetti) && !english && input.carrier === 'BRING') {
+    const parcels = input.parcels?.length ? input.parcels : [reference]
+    const address = input.address ?? input.details?.address ?? []
+    const mail = renderPremiumTrackingEmail({
+      lines: input.lines ?? [], orderNumber, orderTotal: input.orderTotal ?? (input.details ? input.details.total / 100 : 0),
+      orderDate: input.orderDate ?? input.details?.date ?? new Date(), address,
+      firstName: firstNameOf(input.name), parcels,
+    })
+    return { subject: mail.subject, text: mail.text, html: mail.html, variant: mail.variant }
+  }
   const id = encodeURIComponent(reference)
   // A reference is always a Freight lookup, even if it consists of 18 digits.
   const url = input.carrier === 'BRING' ? `https://tracking.bring.com/tracking/${id}`

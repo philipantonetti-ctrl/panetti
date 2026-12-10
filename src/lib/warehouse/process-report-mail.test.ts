@@ -17,7 +17,7 @@ beforeEach(() => {
 })
 it('passes the shared reference and matched order through the duplicate-protected sender', async () => {
   expect(await run()).toEqual({ processed: 1, sent: 1 })
-  expect(sendTracking).toHaveBeenCalledWith({ shop: 'mazzetti.no', reference: job.reference, orderNumber: '00123', carrier: 'DHL' }, false, undefined, 'o')
+  expect(sendTracking).toHaveBeenCalledWith({ shop: 'mazzetti.no', reference: '01234', orderNumber: '00123', carrier: 'DHL', parcels: ['01234'] }, false, undefined, 'o', expect.any(Date))
   expect(db.reportTrackingEmail.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ data: { result: 'sent', nextAttemptAt: null } }))
 })
 it('rechecks an unmatched parcel later and processes it after it links', async () => {

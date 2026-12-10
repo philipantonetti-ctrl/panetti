@@ -22,6 +22,10 @@ beforeEach(() => {
   vi.stubEnv('S3PL_TRACKING_SECRET', 'secret')
   vi.stubEnv('POSTMARK_SERVER_TOKEN', 'test')
   vi.stubEnv('EMAIL_FROM', 'shop@example.test')
+  vi.stubEnv('TRACKING_EMAIL_SHOPS', 'panetti.no')
+  vi.stubEnv('TRACKING_EMAIL_GOLIVE_AT', '2020-01-01T00:00:00Z')
+  vi.stubEnv('TRACKING_EMAIL_DRY_RUN', 'off')
+  vi.stubEnv('TRACKING_EMAIL_KILL_SWITCH', 'off')
   vi.mocked(db.shop.findMany).mockResolvedValue([{ id: 'shop', wooUrl: 'https://www.panetti.no/', name: 'Panetti Norway', mailboxes: [] }] as never)
   vi.mocked(db.order.findMany).mockResolvedValue([order] as never)
   vi.mocked(db.order.updateMany).mockResolvedValue({ count: 1 })
@@ -33,7 +37,9 @@ it('requires the warehouse credential before reading customer records', async ()
 })
 it('sends the separate tracking email to the matched webshop customer', async () => {
   expect((await request()).status).toBe(200)
-  expect(sendEmail).toHaveBeenCalledWith(order.customerEmail, 'Sporing for ordre #123', expect.stringContaining('https://tracking.bring.com/tracking/LEDTEK-030019'), expect.objectContaining({ html: expect.stringContaining('Spor bestillingen din') }))
+  expect(sendEmail).toHaveBeenCalledWith(order.customerEmail, 'Pakken din er på vei! (ordre #123)', expect.stringContaining('https://tracking.bring.com/tracking/LEDTEK-030019'), expect.objectContaining({
+    from: 'Panetti <post@panetti.no>', replyTo: 'post@panetti.no', html: expect.stringContaining('nærmeste hentested'),
+  }))
 })
 it('acknowledges a replay of an accepted send without another email', async () => {
   vi.mocked(db.order.updateMany).mockResolvedValue({ count: 0 })
