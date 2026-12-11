@@ -175,6 +175,27 @@ const go = async (path: string, cookie?: string) =>
   )
 
 /**
+ * Tracking-email images live in public/trk and are fetched by mail clients
+ * with no session. The same is already true of public/email/panetti. Neither
+ * path is a protected page, so a guest is not walked to /login.
+ */
+describe('public email images stay reachable without a session', () => {
+  it('lets a guest fetch tracking images on the canonical host', async () => {
+    production()
+    for (const path of [
+      '/trk/trk-hero.jpg',
+      '/trk/trk-tile-start.jpg',
+      '/trk/trk-tracker.png',
+      '/email/panetti/start.jpg',
+    ]) {
+      const res = await go(path)
+      expect(res.status, path).toBe(200)
+      expect(res.headers.get('location'), path).toBeNull()
+    }
+  })
+})
+
+/**
  * The operations manager runs orders, delivery, products, inventory and B2B.
  * Everything else - the dashboard, finance, marketing, support, the settings
  * house - belongs to the owner, and typing its URL walks him back to Orders.
