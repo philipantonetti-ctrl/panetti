@@ -65,6 +65,16 @@ const THUMBS = new Set([
   'thumb-spade.jpg', 'thumb-stone.jpg',
 ])
 
+/**
+ * Dedicated single-accessory heroes published under public/trk/.
+ * Cover, stone and the PrimoMix / PrimoChef / ProMix attachments that have no
+ * hero of their own fall back to the category image a multi-accessory order uses.
+ */
+const ACC_HEROES = new Set([
+  'acc-brush.jpg', 'acc-kit.jpg', 'acc-primomix-grinder.jpg',
+  'acc-primomix-whisk.jpg', 'acc-promix-blender.jpg', 'acc-spade.jpg',
+])
+
 const NUM: Record<number, string> = { 2: 'To', 3: 'Tre', 4: 'Fire', 5: 'Fem', 6: 'Seks', 7: 'Sju', 8: 'Åtte', 9: 'Ni', 10: 'Ti' }
 const EYEBROW = 'Din Panetti er på vei'
 
@@ -114,6 +124,16 @@ export type VariantCopy = {
 
 function heroOf(family: string) {
   return HERO[family] ?? HERO.mixed_acc
+}
+
+/** Own `acc-<img>.jpg` when that file exists; otherwise the category hero. Null img keeps the caller's fallback. */
+function accessoryHero(product: CatalogProduct): { file: string; alt: string } | null {
+  if (!product.img) return null
+  const file = `acc-${product.img}.jpg`
+  if (ACC_HEROES.has(file)) return { file, alt: product.name }
+  if (product.kind === 'oven_acc' || product.kind === 'oven_part') return HERO.oven_acc
+  if (product.family === 'promix') return HERO.promix_acc
+  return HERO[product.family] ?? HERO.mixed_acc
 }
 
 function familyTiles(product: CatalogProduct): string[] {
@@ -172,7 +192,7 @@ function copyForVariant(variant: VariantId, ctx: VariantCtx, carrier: string, nP
     const product = ctx.product!
     const head = product.kind === 'oven_part' ? 'Reservedelen din er på vei' : `${product.short} er på vei`
     const fits = product.fits && (product.kind === 'oven_acc' || product.kind === 'mixer_acc') ? ` Passer til ${product.fits}.` : ''
-    const hero = product.img ? { file: `acc-${product.img}.jpg`, alt: product.name } : heroOf(product.family)
+    const hero = accessoryHero(product) ?? heroOf(product.family)
     const who = product.kind === 'oven_part' ? product.name : product.short
     return {
       eyebrow: EYEBROW, headline: head, hero, tilesTitle: product.kind === 'oven_part' ? 'Mens du venter' : 'Bruk det riktig',
@@ -190,7 +210,7 @@ function copyForVariant(variant: VariantId, ctx: VariantCtx, carrier: string, nP
     if (product.kind === 'oven') { hero = HERO.pizzetta; tiles = OVEN_TILES; title = 'Forbered den første kvelden' }
     else if (product.kind === 'mixer') { hero = HERO[product.family] ?? HERO.mixed_acc; tiles = MIXER_TILES[product.family] ?? []; title = 'Gjør deg klar til første bruk' }
     else {
-      hero = product.img ? { file: `acc-${product.img}.jpg`, alt: product.name } : HERO.mixed_acc
+      hero = accessoryHero(product) ?? HERO.mixed_acc
       tiles = familyTiles(product)
       title = 'Bruk det riktig'
     }
