@@ -293,10 +293,20 @@ const tips = {
   de: 'https://www.panetti.de/2025/01/17/5-tipps-fur-das-kochen-mit-einem-elektrischen-pizzaofen/',
 }
 const dough = {
-  sv: oven.sv,
+  sv: 'https://panetti.se/den-perfekta-pizzadegen/',
   da: oven.da,
-  fi: oven.fi,
-  de: 'https://www.panetti.de/napolitansk-pizza-grunnkurs/',
+  fi: 'https://www.panetti.fi/taydellinen-pizzataikina/',
+  de: 'https://www.panetti.de/der-richtige-pizzateig/',
+}
+const start = {
+  sv: 'https://panetti.se/kom-igang-med-pizzetta-pro/',
+  fi: 'https://www.panetti.fi/aloita-pizzetta-pron-kaytto/',
+  de: 'https://www.panetti.de/so-startest-du-mit-dem-pizzetta-pro/',
+}
+const firstBake = {
+  sv: 'https://panetti.se/tips-infor-forsta-graddningen/',
+  fi: 'https://www.panetti.fi/vinkit-ensimmaiseen-paistoon/',
+  de: 'https://www.panetti.de/tipps-fuer-das-erste-backen/',
 }
 const stone = {
   sv: 'https://panetti.se/pizzasten/',
@@ -348,8 +358,8 @@ function tile(language: Exclude<TrackingLanguage, 'nb'>, title: string, blurb: s
 const PANETTI_TILES: Record<Exclude<TrackingLanguage, 'nb'>, Record<string, TileText>> = {
   sv: {
     guide_dough: tile('sv', 'Den perfekta pizzadegen', 'Ge degen tid, så blir botten luftig.', dough.sv, 'Pizza från Pizzetta Pro'),
-    guide_start: tile('sv', 'Kom igång', 'Så sätter du på Pizzetta Pro.', oven.sv, 'Pizzetta Pro på köksbänken'),
-    guide_tips: tile('sv', 'Tips inför första gräddningen', 'Förvärm så stenen blir riktigt het.', tips.sv, 'Pizza som gräddas'),
+    guide_start: tile('sv', 'Kom igång', 'Så sätter du på Pizzetta Pro.', start.sv, 'Pizzetta Pro på köksbänken'),
+    guide_tips: tile('sv', 'Tips inför första gräddningen', 'Förvärm så stenen blir riktigt het.', firstBake.sv, 'Pizza som gräddas'),
     help_preheat: tile('sv', 'Måste jag förvärma?', 'Ja. Ge ugnen en stund innan första pizzan.', tips.sv, 'Pizzetta Pro framifrån'),
     help_stone: tile('sv', 'Rengör pizzastenen', 'Låt ugnen svalna helt först.', stone.sv, 'Pizzasten'),
     mix_knead: tile('sv', 'Så mycket deg klarar den', 'Håll dig inom maskinens kapacitet.', mix.sv, 'Degkrok till PrimoMix'),
@@ -382,8 +392,8 @@ const PANETTI_TILES: Record<Exclude<TrackingLanguage, 'nb'>, Record<string, Tile
   },
   fi: {
     guide_dough: tile('fi', 'Täydellinen pizzataikina', 'Anna taikinalle aikaa, niin pohjasta tulee kuohkea.', dough.fi, 'Pizza Pizzetta Prosta'),
-    guide_start: tile('fi', 'Näin aloitat', 'Näin käynnistät Pizzetta Pron.', oven.fi, 'Pizzetta Pro keittiötasolla'),
-    guide_tips: tile('fi', 'Vinkit ensimmäiseen paistoon', 'Esilämmitä, jotta kivi on kunnolla kuuma.', tips.fi, 'Paistuva pizza'),
+    guide_start: tile('fi', 'Näin aloitat', 'Näin käynnistät Pizzetta Pron.', start.fi, 'Pizzetta Pro keittiötasolla'),
+    guide_tips: tile('fi', 'Vinkit ensimmäiseen paistoon', 'Esilämmitä, jotta kivi on kunnolla kuuma.', firstBake.fi, 'Paistuva pizza'),
     help_preheat: tile('fi', 'Pitääkö uuni esilämmittää?', 'Kyllä. Anna uunille aikaa ennen ensimmäistä pizzaa.', tips.fi, 'Pizzetta Pro edestä'),
     help_stone: tile('fi', 'Pizzakiven puhdistus', 'Anna uunin jäähtyä kokonaan ensin.', stone.fi, 'Pizzakivi'),
     mix_knead: tile('fi', 'Näin paljon taikinaa mahtuu', 'Pysy koneen kapasiteetissa.', mix.fi, 'PrimoMixin taikinakoukku'),
@@ -399,8 +409,8 @@ const PANETTI_TILES: Record<Exclude<TrackingLanguage, 'nb'>, Record<string, Tile
   },
   de: {
     guide_dough: tile('de', 'Der richtige Pizzateig', 'Gib dem Teig Zeit, dann wird der Boden luftig.', dough.de, 'Pizza aus dem Pizzetta Pro'),
-    guide_start: tile('de', 'So startest du', 'So schaltest du den Pizzetta Pro ein.', oven.de, 'Pizzetta Pro auf der Arbeitsplatte'),
-    guide_tips: tile('de', 'Tipps für das erste Backen', 'Heiz vor, damit der Stein richtig heiß ist.', tips.de, 'Pizza im Ofen'),
+    guide_start: tile('de', 'So startest du', 'So schaltest du den Pizzetta Pro ein.', start.de, 'Pizzetta Pro auf der Arbeitsplatte'),
+    guide_tips: tile('de', 'Tipps für das erste Backen', 'Heiz vor, damit der Stein richtig heiß ist.', firstBake.de, 'Pizza im Ofen'),
     help_preheat: tile('de', 'Muss ich vorheizen?', 'Ja. Gib dem Ofen Zeit vor der ersten Pizza.', tips.de, 'Pizzetta Pro von vorn'),
     help_stone: tile('de', 'Pizzastein reinigen', 'Lass den Ofen zuerst ganz abkühlen.', care.de, 'Pizzastein'),
     mix_knead: tile('de', 'So viel Teig schafft sie', 'Bleib innerhalb der Kapazität.', mix.de, 'Knethaken für die PrimoMix'),
