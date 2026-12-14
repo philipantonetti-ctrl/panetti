@@ -15,7 +15,6 @@ export class TrackingDeliveryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-const PANETTI_FROM = 'Panetti <post@panetti.no>'
 const PANETTI_REPLY = 'post@panetti.no'
 
 function bareAddress(from: string | null) {
@@ -76,8 +75,12 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   const details = panetti ? await trackingOrderDetails(order, shop) : undefined
   // panetti.no on Bring keeps the approved letter. Every other known shop gets its own language.
   const approved = profile?.domain === 'panetti.no' && delivery.carrier === 'BRING'
-  const fromAddress = delivery.shop === 'panetti.no' ? PANETTI_FROM : senderFor(shop) ?? (profile?.contact ? `"${profile.brandName}" <${profile.contact}>` : null)
-  const replyTo = bareAddress(fromAddress) ?? (delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined)
+  // A known shop sends from its Gorgias address. A pickup-reminder mailbox must not replace it.
+  // panetti.no keeps the unquoted display name production already sends.
+  const fromAddress = profile?.domain === 'panetti.no'
+    ? `Panetti <${profile.contact}>`
+    : profile?.contact ? `"${profile.brandName}" <${profile.contact}>` : senderFor(shop)
+  const replyTo = bareAddress(fromAddress) ?? undefined
   const email = approved || !profile ? trackingEmail({
     ...delivery, reference: mailReference, parcels, name: order.customerName, brand: brandOf(shop.name),
     english: !delivery.shop.endsWith('.no'), panetti, details,
@@ -99,8 +102,7 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
     return { status: 'dry-run' as const, reason }
   }
   if (decision.action !== 'send') return gateResult(decision)
-  // panetti.no always sends as post@panetti.no. Another reminder address must not replace it.
-  // Every other shop replies to the same address the letter is sent from.
+  // The From address is the shop's confirmed Gorgias inbox, so a reply lands there.
   const from = fromAddress
   if (!from || !process.env.POSTMARK_SERVER_TOKEN) throw new TrackingDeliveryError('Tracking email sender is not configured', 503)
 
