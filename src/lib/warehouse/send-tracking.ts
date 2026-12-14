@@ -1,13 +1,15 @@
 import { Prisma } from '@prisma/client'
 import { db } from '../db'
-import { brandOf } from '../delivery/pickup-reminder-text'
+import { brandOf, firstNameOf } from '../delivery/pickup-reminder-text'
 import { senderFor } from '../delivery/pickup-reminders'
 import { PostmarkError, sendEmail } from '../email/send'
 import { EXCLUDED_STATUSES } from '../metrics/types'
 import { decideTrackingEmail, type GateDecision } from './tracking-gates'
 import { trackingEmail, type TrackingDelivery } from './tracking-mail'
+import { renderShopTrackingEmail } from './tracking-mail-shop'
 import { unitGrossFromNet } from './tracking-mail-premium'
 import { trackingOrderDetails } from './tracking-order-details'
+import { trackingShop } from './tracking-shops'
 
 export class TrackingDeliveryError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
@@ -15,6 +17,12 @@ export class TrackingDeliveryError extends Error {
 
 const PANETTI_FROM = 'Panetti <post@panetti.no>'
 const PANETTI_REPLY = 'post@panetti.no'
+
+function bareAddress(from: string | null) {
+  if (!from) return null
+  const wrapped = from.match(/<([^>]+)>/)
+  return (wrapped ? wrapped[1] : from).trim() || null
+}
 
 /** Same-length parcel numbers sort numerically; a shorter one is the smaller id. */
 export function lowestParcel(numbers: string[]) {
@@ -55,6 +63,7 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   if (!to || !/^[^\s,;@<>]+@[^\s,;@<>]+\.[^\s,;@<>]+$/.test(to)) throw new TrackingDeliveryError('This order has no usable customer email', 409)
   if (expectedRecipient !== undefined && expectedRecipient !== to) throw new TrackingDeliveryError('Customer email changed. Preview the order again.', 409)
   const panetti = /^panetti\.(no|se|dk|fi|de|com)$/.test(delivery.shop)
+  const profile = trackingShop(delivery.shop)
   const linked = order.shipments.map(s => s.trackingNumber)
   const parcels = lowestParcel([...linked, ...(delivery.parcels ?? [])])
     ? [...new Set([...linked, ...(delivery.parcels ?? [])].filter(n => /^\d+$/.test(n)))].sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
@@ -62,14 +71,22 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   const mailReference = lowestParcel(parcels) ?? delivery.reference
   const lines = order.items.map(item => ({
     sku: item.sku, productId: item.product.externalId, name: item.name, qty: item.quantity,
-    net: item.lineNetTotal / 100, gross: unitGrossFromNet(item.lineNetTotal, item.quantity),
+    net: item.lineNetTotal / 100, gross: unitGrossFromNet(item.lineNetTotal, item.quantity, profile?.vat),
   }))
   const details = panetti ? await trackingOrderDetails(order, shop) : undefined
-  const email = trackingEmail({
+  // panetti.no on Bring keeps the approved letter. Every other known shop gets its own language.
+  const approved = profile?.domain === 'panetti.no' && delivery.carrier === 'BRING'
+  const fromAddress = delivery.shop === 'panetti.no' ? PANETTI_FROM : senderFor(shop) ?? (profile?.contact ? `"${profile.brandName}" <${profile.contact}>` : null)
+  const replyTo = bareAddress(fromAddress) ?? (delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined)
+  const email = approved || !profile ? trackingEmail({
     ...delivery, reference: mailReference, parcels, name: order.customerName, brand: brandOf(shop.name),
     english: !delivery.shop.endsWith('.no'), panetti, details,
     lines, orderDate: order.placedAt, orderTotal: order.total / 100, address: details?.address,
     support: shop.mailboxes[0]?.address ?? (delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined),
+  }) : renderShopTrackingEmail({
+    shop: profile, carrier: delivery.carrier, lines, orderNumber: delivery.orderNumber,
+    orderTotal: order.total / 100, orderDate: order.placedAt, address: details?.address ?? [],
+    firstName: firstNameOf(order.customerName), parcels, contact: replyTo ?? profile.contact, timeZone: shop.timezone ?? undefined,
   })
   if (preview) return { status: 'preview' as const, to, ...email }
   // A preview is the operator looking. Everything below is a customer send, and every gate applies.
@@ -83,8 +100,8 @@ export async function sendTracking(delivery: TrackingDelivery, preview = false, 
   }
   if (decision.action !== 'send') return gateResult(decision)
   // panetti.no always sends as post@panetti.no. Another reminder address must not replace it.
-  const from = delivery.shop === 'panetti.no' ? PANETTI_FROM : senderFor(shop)
-  const replyTo = delivery.shop === 'panetti.no' ? PANETTI_REPLY : undefined
+  // Every other shop replies to the same address the letter is sent from.
+  const from = fromAddress
   if (!from || !process.env.POSTMARK_SERVER_TOKEN) throw new TrackingDeliveryError('Tracking email sender is not configured', 503)
 
   const identity = { trackingMailReference: mailReference, trackingMailCarrier: delivery.carrier }

@@ -21,9 +21,9 @@ export function trackingAssetBase(env: NodeJS.ProcessEnv = process.env) {
 }
 
 /** Net minor units (what the app stores) to the unit gross the customer was shown. 0 stays 0 ("Inkludert"). */
-export function unitGrossFromNet(lineNetMinor: number, quantity: number) {
+export function unitGrossFromNet(lineNetMinor: number, quantity: number, vat = VAT) {
   if (quantity <= 0 || lineNetMinor <= 0) return 0
-  return (lineNetMinor / 100) * VAT / quantity
+  return (lineNetMinor / 100) * vat / quantity
 }
 
 export function anchorsWrappingBlocks(html: string) {
@@ -177,7 +177,11 @@ export function renderPremiumTrackingEmail(input: {
     steps_alt: 'Bestilt, pakket, sendt. Levert gjenstår.', btn_label: 'Spor pakken', your_order: 'Din ordre',
     addr_label: 'Leveringsadresse', order_no_label: 'Ordrenr.', help: 'Spørsmål? Svar på denne e-posten eller kontakt oss på',
     tr0: '5 år', tr1: 'Garanti', tr2: '60&nbsp;000+', tr3: 'Pizzaovner solgt', tr4: 'Italiensk', tr5: 'Design',
-    brand: 'Panetti', tag: 'Italiensk design', mail: 'post@panetti.no', site: 'https://panetti.no', site_host: 'panetti.no',
+    brand: 'Panetti', tag: 'Italiensk design', mail: 'post@panetti.no',
+    mail_link: ' <a href="mailto:post@panetti.no" style="color:#ff4500; text-decoration:none; font-weight:700;">post@panetti.no</a>',
+    footer_mail: '<a href="mailto:post@panetti.no" style="color:#d9a441; text-decoration:none;">post@panetti.no</a>',
+    site: 'https://panetti.no', site_host: 'panetti.no',
+    header_bg: '#000000', footer_bg: '#000000',
     logo: 'logo-white.png', logo_sm: 'logo-white-sm.png', logo_w: '180', logo_h: '91', logo_sm_h: '50',
     social: socialBlock(base), btn: '#ff4500', btn_dark: '#e63200', btn_text: '#ffffff', accent: '#d9a441',
     step0: 'Bestilt', step1: 'Pakket', step2: 'Sendt', step3: 'Levert',

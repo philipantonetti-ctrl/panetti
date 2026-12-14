@@ -2,8 +2,8 @@
  * Env-var gates for the automatic tracking email. No new columns: production
  * deploys run `prisma db push`, so a schema change would ship with the code.
  *
- * Empty TRACKING_EMAIL_SHOPS sends nothing. A shop not on the list, including
- * every DHL shop, is skipped. Orders whose first parcel was linked at or
+ * Empty TRACKING_EMAIL_SHOPS sends nothing. A shop not on the list is skipped,
+ * whichever carrier it uses. Orders whose first parcel was linked at or
  * before TRACKING_EMAIL_GOLIVE_AT are skipped. The kill switch and the dry
  * run never claim the order.
  */

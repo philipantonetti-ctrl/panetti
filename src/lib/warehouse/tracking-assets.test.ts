@@ -16,6 +16,9 @@ const SOURCES = [
   'tracking-catalog.json',
   'tracking-mail-premium.ts',
   'tracking-email-template.ts',
+  'tracking-mail-shop.ts',
+  'tracking-copy.ts',
+  'tracking-shops.ts',
   'selection-panetti-no.json',
 ]
 
