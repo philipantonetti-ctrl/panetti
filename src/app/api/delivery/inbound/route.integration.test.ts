@@ -469,6 +469,39 @@ describe('POST /api/delivery/inbound', () => {
         expect.objectContaining({ notifyCustomers: true }))
     })
 
+    it('enables customer notifications for the undated automated LTAS report', async () => {
+      vi.stubEnv('WAREHOUSE_SENDER', 'noreply@selected3pl.se')
+      const id = await seedImport()
+      const body = from('noreply@selected3pl.se')
+      body.Attachments[0].Name = 'LTAS_EoD_Exp_Report.xlsx'
+      await post({ ...body, Headers: [{ Name: 'Received-SPF', Value: 'pass receiver=p-pm-inboundg03c-aws-euwest1c; envelope-from="noreply@selected3pl.se";' }] })
+      expect(importWarehouseFile).toHaveBeenLastCalledWith(expect.any(Buffer), 'LTAS_EoD_Exp_Report.xlsx', 'EMAIL',
+        expect.objectContaining({ notifyCustomers: true }))
+      expect((await db.trackingImport.findUniqueOrThrow({ where: { id } })).error).toBeNull()
+    })
+
+    it('notes an LTAS spreadsheet that is not a current end-of-day report', async () => {
+      vi.stubEnv('WAREHOUSE_SENDER', '')
+      const id = await seedImport()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const name = 'LTAS_not_a_report.xlsx'
+      try {
+        const body = from('noreply@selected3pl.se')
+        body.Attachments[0].Name = name
+        const res = await post(body)
+        expect(res.status).toBe(200)
+        expect(importWarehouseFile).toHaveBeenCalledTimes(1)
+        const row = await db.trackingImport.findUniqueOrThrow({ where: { id } })
+        expect(row.error).toContain(name)
+        expect(row.error).toContain('not a current LTAS end-of-day report')
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining(name))
+        const opts = importWarehouseFile.mock.calls.at(-1)?.[3] as { notifyCustomers?: boolean }
+        expect(opts.notifyCustomers).toBeUndefined()
+      } finally {
+        warn.mockRestore()
+      }
+    })
+
     it('still imports a file from an unexpected sender, and says so on the row', async () => {
       vi.stubEnv('WAREHOUSE_SENDER', 'noreply@selected3pl.se')
       const id = await seedImport()
