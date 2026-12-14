@@ -2,10 +2,11 @@
  * DHL rows in the Selected 3PL end-of-day workbook.
  *
  * Bring rows are a bag of long numbers: Bring is asked, and the recipient
- * email links the parcel. A DHL row already names the shop order ("Panetti.de
- * Order #15537") or the customer email. Those numbers must not be sent to
- * Bring. DHL shops stay out of the tracking-email allow-list, so linking a
- * parcel here does not email the customer.
+ * email links the parcel. A DHL row names the shop order ("Panetti.de Order
+ * #15537"), says DHL in Levsätt, or is a 4733… piece on a delivery-way code
+ * such as 342_NO without Bring's 733… consignment. Those numbers must not be
+ * sent to Bring. The real 18 Aug report's Bring rows are 3733… pieces with a
+ * 733… consignment, so they stay on the Bring path.
  */
 import { db } from '../db'
 import { matchByEmail } from '../bring/match'
@@ -13,6 +14,10 @@ import { carrierForShop } from './shop-carrier'
 
 const ORDER_REF = /\b([A-Za-z]+)\.(de|se|dk|fi|no)\b[^\d]*(\d+)/i
 const EMAIL = /^[^\s,;@<>]+@[^\s,;@<>]+\.[^\s,;@<>]+$/
+/** Bring's consignment on the EoD file: 17 digits starting 733. */
+const BRING_CONSIGNMENT = /^733\d{14}$/
+/** Warehouse delivery-way codes. Norway's, 342_NO, is the one on the real report. */
+const DELIVERY_WAY = /^\d{2,4}_[A-Z]{2}$/
 
 export type EodDhlParcel = {
   trackingNumber: string
@@ -40,11 +45,20 @@ export function eodDhlRows(rows: Record<string, string>[]): { parcels: EodDhlPar
     const service = (header(row, 'levsätt') || header(row, 'levsatt') || '').trim()
     const ref = ORDER_REF.exec(orderCell)
     const site = ref ? `${ref[1].toLowerCase()}.${ref[2].toLowerCase()}` : null
-    const dhlShop = Boolean(site && carrierForShop(site) === 'DHL')
-    const dhlService = /dhl/i.test(service)
-    if (!dhlShop && !dhlService) continue
     const piece = digits(header(row, 'kolliid') || row.KolliID)
     const consignment = digits(header(row, 'sändningsref') || header(row, 'sandningsref'))
+    const dhlShop = Boolean(site && carrierForShop(site) === 'DHL')
+    const dhlService = /dhl/i.test(service)
+    // 4733… is printed for DHL pieces. The same shape has also appeared on
+    // Bring labels, so the prefix counts only with a delivery-way code and
+    // without Bring's 733… consignment. A row that names a Bring shop stays
+    // on Bring even then.
+    const bringShop = Boolean(site && carrierForShop(site) === 'BRING')
+    const dhlPiece = piece.startsWith('4733') && piece.length === 18
+      && DELIVERY_WAY.test(service)
+      && !BRING_CONSIGNMENT.test(consignment)
+      && !bringShop
+    if (!dhlShop && !dhlService && !dhlPiece) continue
     const numbers = [piece, consignment].filter(n => n.length >= 15)
     if (!numbers.length) continue
     for (const n of numbers) excluded.add(n)
@@ -59,6 +73,19 @@ export function eodDhlRows(rows: Record<string, string>[]): { parcels: EodDhlPar
     })
   }
   return { parcels, excludedNumbers: [...excluded] }
+}
+
+/** Shop-order rows the LEDTEK grouping skips ("Panetti.de Order #15537"), so the tracking cron still sends. */
+export function dhlReportGroups(parcels: EodDhlParcel[]) {
+  const groups = new Map<string, { piece: string; consignment: string }[]>()
+  for (const parcel of parcels) {
+    if (!parcel.site || !parcel.orderNumber) continue
+    const key = `${parcel.site}#${parcel.orderNumber}`
+    const list = groups.get(key) ?? []
+    list.push({ piece: parcel.trackingNumber, consignment: '' })
+    groups.set(key, list)
+  }
+  return [...groups.entries()].map(([reference, groupParcels]) => ({ reference, parcels: groupParcels }))
 }
 
 export async function linkEodDhlParcels(parcels: EodDhlParcel[], now: Date) {

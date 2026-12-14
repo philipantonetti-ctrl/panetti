@@ -1,7 +1,7 @@
 import { db } from '../db'
 import { xlsxToRows } from '../dhl/sheet'
 import { reportGroups } from '../warehouse/report-tracking'
-import { eodDhlRows, linkEodDhlParcels, type EodDhlParcel } from '../warehouse/eod-dhl'
+import { dhlReportGroups, eodDhlRows, linkEodDhlParcels, type EodDhlParcel } from '../warehouse/eod-dhl'
 import { parseTrackingFile, parseTrackingNumbers } from './parse'
 import { knownOrderNumbers, linkRows, type UnmatchedRow } from './link'
 import {
@@ -515,7 +515,7 @@ export async function importWarehouseFile(
         unmatched: unmatched.length ? JSON.stringify(unmatched) : null,
         namesRead: labels ? labels.rows : 0,
         ...(source === 'EMAIL' && opts.notifyCustomers && {
-          trackingEmails: { createMany: { data: reportGroups(xlsxToRows(buf)).map(group => ({
+          trackingEmails: { createMany: { data: [...reportGroups(xlsxToRows(buf)), ...dhlReportGroups(dhlParcels)].map(group => ({
             ...group, nextAttemptAt: receivedAt,
           })) } },
         }),

@@ -66,6 +66,21 @@ it('reads the documented columns: LEDTEK groups, digits-only pieces, and 18-digi
   expect(dhlPiece).toHaveLength(18)
 })
 
+it('treats a 4733 piece on a delivery-way code as DHL, and leaves the real Bring rows alone', () => {
+  const bringWay = { ...bringRow, KolliID: '373325386490146599', Sändningsref: '73325386690827097', Levsätt: '342_NO', Order: '027554' }
+  const dhlWay = { ...bringRow, Order: '027999', KolliID: '473325380055555555', Sändningsref: '', Levsätt: '342_SE' }
+  const namedBring = { ...dhlWay, Order: 'Panetti.se Order #88', KolliID: '473325380066666666' }
+  const namedDhl = { ...bringRow, Order: 'Mazzetti.se Order #12', KolliID: '473325380077777777', Sändningsref: '', Levsätt: '342_SE' }
+  const split = eodDhlRows([bringWay, dhlWay, namedBring, namedDhl])
+  expect(split.excludedNumbers).not.toContain('373325386490146599')
+  expect(split.excludedNumbers).not.toContain('473325380066666666')
+  expect(split.excludedNumbers).toEqual(expect.arrayContaining(['473325380055555555', '473325380077777777']))
+  expect(split.parcels).toEqual(expect.arrayContaining([
+    expect.objectContaining({ trackingNumber: '473325380055555555', site: null, orderNumber: null }),
+    expect.objectContaining({ trackingNumber: '473325380077777777', site: 'mazzetti.se', orderNumber: '12' }),
+  ]))
+})
+
 it('splits DHL rows off the Bring lookup and keeps an order number or an email', () => {
   const rows = xlsxToRows(sheet([bringRow, dhlOrderRow, dhlEmailRow]))
   const split = eodDhlRows(rows)

@@ -67,7 +67,7 @@ export const TRACKING_EMAIL_TEMPLATE = `
 
             <!-- ========== SHARED HEADER ========== -->
             <tr>
-              <td align="center" bgcolor="#000000" style="background-color:#000000; padding:28px 24px 26px 24px;">
+              <td align="center" bgcolor="{{header_bg}}" style="background-color:{{header_bg}}; padding:28px 24px 26px 24px;">
                 <a href="{{site}}" target="_blank" style="text-decoration:none;">
                   <img src="{{ASSET_BASE}}{{logo}}" width="{{logo_w}}" height="{{logo_h}}" alt="{{brand}}" style="display:block; width:{{logo_w}}px; height:{{logo_h}}px; border:0; margin:0 auto;">
                 </a>
@@ -181,8 +181,7 @@ export const TRACKING_EMAIL_TEMPLATE = `
             <tr>
               <td style="padding:28px 48px 36px 48px; text-align:center;">
                 <p style="margin:0; padding:0; font-family:Helvetica, Arial, sans-serif; font-size:13px; line-height:21px; color:#6b6b6b;">
-                  {{help}}
-                  <a href="mailto:{{mail}}" style="color:{{btn}}; text-decoration:none; font-weight:700;">{{mail}}</a>
+                  {{help}}{{mail_link}}
                 </p>
               </td>
             </tr>
@@ -213,12 +212,12 @@ export const TRACKING_EMAIL_TEMPLATE = `
 
             <!-- ========== SHARED FOOTER ========== -->
             <tr>
-              <td class="pad-footer" bgcolor="#000000" align="center" style="background-color:#000000; padding:36px 32px 40px 32px;">
+              <td class="pad-footer" bgcolor="{{footer_bg}}" align="center" style="background-color:{{footer_bg}}; padding:36px 32px 40px 32px;">
                 <a href="{{site}}" target="_blank" style="text-decoration:none;">
                   <img src="{{ASSET_BASE}}{{logo_sm}}" width="100" height="{{logo_sm_h}}" alt="{{brand}}" style="display:block; width:100px; height:{{logo_sm_h}}px; border:0; margin:0 auto 16px auto;">
                 </a>
                 <p style="margin:0 0 18px 0; padding:0; font-family:Helvetica, Arial, sans-serif; font-size:13px; line-height:20px; color:#cfc6b8;">
-                  <a href="mailto:{{mail}}" style="color:{{accent}}; text-decoration:none;">{{mail}}</a>
+                  {{footer_mail}}
                 </p>
 {{social}}
                 <p style="margin:0; padding:0; font-family:Helvetica, Arial, sans-serif; font-size:11px; line-height:18px; color:#8a847a;">

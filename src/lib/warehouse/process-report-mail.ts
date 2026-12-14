@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { db } from '../db'
-import { carrierForShop } from './shop-carrier'
+import { carrierForShop, type TrackingCarrier } from './shop-carrier'
 import { matchedOrder } from './report-tracking'
 import { sendTracking, TrackingDeliveryError } from './send-tracking'
 
@@ -14,19 +14,31 @@ function lowestPiece(pieces: string[]) {
   return digits
 }
 
+/** The carrier that already answered for these pieces, when they agree. */
+function carrierOn(parcels: { piece: string; consignment: string }[], links: { trackingNumber: string; carrier?: string | null }[]): TrackingCarrier | null {
+  const found = new Set<TrackingCarrier>()
+  for (const { piece, consignment } of parcels) {
+    for (const link of links) {
+      if (link.trackingNumber !== piece && !(consignment && link.trackingNumber === consignment)) continue
+      if (link.carrier === 'BRING' || link.carrier === 'DHL') found.add(link.carrier)
+    }
+  }
+  return found.size === 1 ? [...found][0] : null
+}
+
 async function processReference(job: { parcels: unknown; reference: string; createdAt: Date }, now: Date) {
   if (Date.now() - job.createdAt.getTime() >= WEEK) return { result: 'Expired before sending', retry: false }
   const parcels = parcelList.parse(job.parcels)
   const numbers = [...new Set(parcels.flatMap(p => [p.piece, p.consignment]).filter(Boolean))]
   const links = await db.shipment.findMany({
     where: { OR: [{ trackingNumber: { in: numbers } }, { consignmentId: { in: numbers } }] },
-    select: { trackingNumber: true, consignmentId: true, dismissedAt: true, availableAt: true, collectedAt: true,
+    select: { trackingNumber: true, consignmentId: true, carrier: true, dismissedAt: true, availableAt: true, collectedAt: true,
       order: { select: { id: true, number: true, shop: { select: { wooUrl: true } } } } },
   })
   const order = matchedOrder(parcels, links)
   if (!order?.shop.wooUrl) return { result: 'Waiting for a single matching order in transit', retry: true }
   const shop = new URL(order.shop.wooUrl).hostname.replace(/^www\./, '')
-  const carrier = carrierForShop(shop)
+  const carrier = carrierOn(parcels, links) ?? carrierForShop(shop)
   if (!carrier) return { result: 'No automatic carrier for this webshop', retry: false, nextAttemptAt: undefined as Date | undefined }
   const pieces = lowestPiece(parcels.map(p => p.piece))
   const sent = await sendTracking({
