@@ -254,6 +254,11 @@ export async function POST(req: Request) {
     try {
       const report = isRecentWarehouseReport(filename)
       const notifyCustomers = queuesCustomerTracking(filename, body)
+      // An LTAS spreadsheet that is not a current end-of-day name used to be
+      // imported with no trace that tracking mail was skipped. Say so on the
+      // import row, and in the log, so the next filename variant cannot vanish.
+      const trimmedName = filename.trim()
+      const unrecognizedReport = !report && /\.xlsx$/i.test(trimmedName) && /ltas/i.test(trimmedName)
       const r = await importWarehouseFile(buf, filename, 'EMAIL', { deadline, ...(notifyCustomers && { notifyCustomers }) })
       results.push({ filename, linked: r.linked })
 
@@ -269,7 +274,12 @@ export async function POST(req: Request) {
       // Only the success path. When the import throws it has already recorded
       // its own reason, and that reason is what an operator needs first - a
       // sender note would overwrite the thing that actually went wrong.
-      const senderNote = oddSender ?? (report && !notifyCustomers ? 'Tracking emails held: warehouse sender could not be verified.' : null)
+      if (unrecognizedReport) {
+        console.warn(`LTAS spreadsheet was not queued for tracking email: ${filename}`)
+      }
+      const senderNote = oddSender
+        ?? (report && !notifyCustomers ? 'Tracking emails held: warehouse sender could not be verified.' : null)
+        ?? (unrecognizedReport ? `Tracking emails not queued: ${filename} is not a current LTAS end-of-day report.` : null)
       if (senderNote) {
         await db.trackingImport
           .update({ where: { id: r.importId }, data: { error: senderNote } })

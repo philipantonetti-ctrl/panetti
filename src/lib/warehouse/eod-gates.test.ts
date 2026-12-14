@@ -41,7 +41,8 @@ const badPiece = { ...bringRow, Order: 'LEDTEK-999', KolliID: 'NOT-DIGITS' }
 it('queues a customer email only for a fresh LTAS file with a passing SPF result', () => {
   const file = sheet([bringRow, dhlOrderRow])
   expect(isRecentWarehouseReport(filename, received)).toBe(true)
-  expect(isRecentWarehouseReport('LTAS_Eod_Report_20261210.xlsx', received)).toBe(false)
+  // Same-day manual name (`LTAS_Eod_Report_YYYYMMDD`) is a current report too.
+  expect(isRecentWarehouseReport('LTAS_Eod_Report_20261210.xlsx', received)).toBe(true)
   expect(isRecentWarehouseReport('LTAS_EoD_Exp_Report_2026-12-01_18-00.xlsx', received)).toBe(false)
   expect(trustedReportSender(body)).toBe(true)
   expect(queuesCustomerTracking(filename, body, received)).toBe(true)

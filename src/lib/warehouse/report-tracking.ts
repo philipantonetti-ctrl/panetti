@@ -13,10 +13,21 @@ export function queuesCustomerTracking(filename: string, body: { FromFull?: { Em
   return isRecentWarehouseReport(filename, receivedAt) && trustedReportSender(body)
 }
 
+/**
+ * The warehouse's automated 18:00 export has no date in its name
+ * (`LTAS_EoD_Exp_Report.xlsx`); hand-made or older ones carry one
+ * (`LTAS_EoD_Exp_Report_2026-12-10_18-00.xlsx`, `LTAS_Eod_Report_20260811.xlsx`).
+ * A dated name must be recent. An undated name cannot be checked here, so it
+ * relies on the verified sender (SPF), the go-live gate, and the per-order
+ * "already sent" marker.
+ */
+const REPORT_NAME = /^LTAS_EoD_(?:Exp_)?Report(?:_(\d{4})-?(\d{2})-?(\d{2})(?:_\d{2}-?\d{2})?)?\.xlsx$/i
+
 export function isRecentWarehouseReport(filename: string, receivedAt = new Date()) {
-  const date = /^LTAS_EoD_Exp_Report_(\d{4}-\d{2}-\d{2})_\d{2}-\d{2}\.xlsx$/i.exec(filename)?.[1]
-  if (!date) return false
-  const age = receivedAt.getTime() - Date.parse(date + 'T00:00:00Z')
+  const m = REPORT_NAME.exec(filename.trim())
+  if (!m) return false
+  if (!m[1]) return true
+  const age = receivedAt.getTime() - Date.parse(`${m[1]}-${m[2]}-${m[3]}T00:00:00Z`)
   return age >= -86400000 && age < 3 * 86400000
 }
 
@@ -25,9 +36,12 @@ export type ReportParcel = { piece: string; consignment: string }
 export function reportGroups(rows: Record<string, string>[]) {
   const groups = new Map<string, ReportParcel[]>()
   for (const row of rows) {
-    const reference = row.Order?.trim()
-    if (!reference || !/^LEDTEK-\d{1,32}$/i.test(reference)) continue
-    const key = reference.toUpperCase()
+    // The report's Order column holds the warehouse's own shipment counter
+    // (`027554`); the sender reference used with Bring and DHL is that counter
+    // as `LEDTEK-027554`. Accept both and key on the prefixed form.
+    const order = /^(?:LEDTEK-)?(\d{1,32})$/i.exec(row.Order?.trim() ?? '')
+    if (!order) continue
+    const key = `LEDTEK-${order[1]}`
     const parcels = groups.get(key) ?? []
     parcels.push({ piece: row.KolliID?.trim() ?? '', consignment: row.Sändningsref?.trim() ?? '' })
     groups.set(key, parcels)
