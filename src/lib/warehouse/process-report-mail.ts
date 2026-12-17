@@ -8,6 +8,11 @@ const parcelList = z.array(z.object({ piece: z.string(), consignment: z.string()
 const MINUTE = 60000
 const WEEK = 7 * 24 * 60 * MINUTE
 
+/** A dry-run reason names the customer. The log and the cron response must not. */
+function redactEmails(text: string) {
+  return text.replace(/[^\s<>@,;()]+@[^\s<>@,;()]+\.[^\s<>@,;()]+/gi, '[redacted]')
+}
+
 function lowestPiece(pieces: string[]) {
   const digits = [...new Set(pieces.filter(p => /^\d+$/.test(p)))]
   digits.sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0))
@@ -59,6 +64,11 @@ export async function processReportMail(deadline: number, now = new Date()) {
     orderBy: [{ nextAttemptAt: 'asc' }, { id: 'asc' }], take: 100,
   })
   let sent = 0, processed = 0
+  const skipped = new Map<string, number>()
+  const noteSkip = (reason: string) => {
+    const safe = redactEmails(reason)
+    skipped.set(safe, (skipped.get(safe) ?? 0) + 1)
+  }
   for (const job of jobs) {
     if (Date.now() >= deadline) break
     const lease = new Date(Date.now() + 5 * MINUTE)
@@ -79,6 +89,7 @@ export async function processReportMail(deadline: number, now = new Date()) {
     })
     processed++
     if (outcome.result === 'sent') sent++
+    else noteSkip(outcome.result)
   }
-  return { processed, sent }
+  return { processed, sent, skipped: [...skipped].map(([reason, count]) => ({ reason, count })) }
 }

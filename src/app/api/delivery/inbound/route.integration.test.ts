@@ -7,7 +7,7 @@ vi.mock('@/lib/bring/import', async (importOriginal) => {
 })
 
 const { db } = await import('@/lib/db')
-const { POST } = await import('./route')
+const { POST, maxDuration } = await import('./route')
 
 const SECRET = 'inbound-secret-for-tests'
 // Every filename this file's requests can cause the route to attach to a
@@ -156,13 +156,14 @@ describe('POST /api/delivery/inbound', () => {
     expect(importWarehouseFile.mock.calls[0][1]).toBe('eod.xlsx')
     expect(importWarehouseFile.mock.calls[0][2]).toBe('EMAIL')
 
-    // A slow Bring day must stop cleanly inside the platform's 60s ceiling,
-    // not get killed mid-write. resolveConsignments checks this deadline
-    // before every lookup - see consignments.ts - so it has to actually reach
-    // the call for that protection to exist.
+    // A slow Bring day must stop cleanly inside the platform ceiling, not get
+    // killed mid-write. resolveConsignments checks this deadline before every
+    // lookup - see consignments.ts - so it has to actually reach the call for
+    // that protection to exist. 10s of the 300s maxDuration is held back.
+    expect(maxDuration).toBe(300)
     const opts = importWarehouseFile.mock.calls[0][3] as { deadline: number }
-    expect(opts.deadline).toBeGreaterThanOrEqual(before + 49_000)
-    expect(opts.deadline).toBeLessThanOrEqual(before + 51_000)
+    expect(opts.deadline).toBeGreaterThanOrEqual(before + 289_000)
+    expect(opts.deadline).toBeLessThanOrEqual(before + 291_000)
   })
 
   it('skips an attachment type it cannot read, without failing the delivery', async () => {
@@ -371,7 +372,7 @@ describe('POST /api/delivery/inbound', () => {
     await db.trackingImport.deleteMany({ where: { id: row!.id } })
   })
 
-  // Two readable attachments used to claim 50 seconds EACH against a 60-second
+  // Two readable attachments used to claim a fresh budget EACH against
   // maxDuration for the whole request. A platform timeout is not a JS throw, so
   // importWarehouseFile's guard never runs: no row written, no 200 returned,
   // and Postmark redelivers the identical payload forever.

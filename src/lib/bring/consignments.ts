@@ -45,20 +45,39 @@ const str = (v: unknown): string | null =>
   typeof v === 'string' && v.trim() !== '' ? v.trim() : null
 
 /**
+ * How many Bring lookups may be in flight at once.
+ *
+ * One number per HTTP request stays mandatory - see resolveConsignments.
+ * The requests do not depend on each other until a response names its
+ * consignment, so waiting for each reply before starting the next is pure
+ * delay. A day's file is a few dozen lookups, and each one may take the full
+ * request budget (30s). Done strictly in series, that is what ran the
+ * 14 Dec 2026 import into the 60s platform kill before any tracking-email
+ * job existed.
+ */
+export const LOOKUP_CONCURRENCY = 8
+
+const OUT_OF_TIME = 'Ran out of time before Bring could be asked about this number'
+
+/**
  * Turn the numbers found in a warehouse file into consignments.
  *
  * ONE NUMBER PER REQUEST. Bring answers about a single `q` however many are
  * sent - measured against the live API on 2026-08-12: ten in returned one
  * consignment, two in returned none, one in returned the right parcel 27 times
- * out of 27. Batching here would look like it worked and silently lose parcels.
+ * out of 27. Putting several numbers on one request would look like it worked
+ * and silently lose parcels. The lookups run together instead, LOOKUP_CONCURRENCY
+ * at a time, still one `q` each.
  *
  * A file lists both the package number and the shipment reference for the same
  * parcel, and a two-parcel order lists three numbers for one consignment. Since
  * a response names its consignment AND all of its packages, everything it
- * accounted for can be struck off before the next request. Measured by running
- * the committed parser over the real 2026-08-11 file, that is what takes its 61
- * distinct long numbers - 27 seventeen-digit shipment references plus 34
- * eighteen-digit package numbers - down to 27 lookups.
+ * accounted for is struck off before another lookup is started. Measured by
+ * running the committed parser over the real 2026-08-11 file, that is what takes
+ * its 61 distinct long numbers - 27 seventeen-digit shipment references plus 34
+ * eighteen-digit package numbers - down to 27 lookups. Numbers already in flight
+ * when the response arrives are not cancelled; a second answer for the same
+ * consignment is kept once.
  */
 export async function resolveConsignments(
   creds: BringCredentials,
@@ -68,38 +87,34 @@ export async function resolveConsignments(
   const consignments: ResolvedConsignment[] = []
   const unresolved: UnresolvedNumber[] = []
   const accounted = new Set<string>()
+  /** Where each consignment sits in `consignments`, so a second answer updates order only. */
+  const consignmentAt = new Map<string, number>()
+  /** File index of the earliest number that produced each consignment. */
+  const consignmentOrder: number[] = []
+  const firstIndex = new Map<string, number>()
+  numbers.forEach((n, i) => {
+    if (!firstIndex.has(n)) firstIndex.set(n, i)
+  })
 
-  for (const number of numbers) {
-    if (accounted.has(number)) continue
+  let cursor = 0
+  let stopped = false
 
-    // Checked before the request, not after: starting a lookup we have no time
-    // to finish spends the budget for nothing. Same rule as sync.ts:120.
-    if (opts.deadline !== undefined && Date.now() >= opts.deadline) {
-      // Says nothing about the parcel, which is almost certainly fine - only
-      // that this run stopped before reaching it. Sending someone to ask the
-      // warehouse about a number nobody ever looked up wastes their morning.
-      unresolved.push({
-        number,
-        reason: 'Ran out of time before Bring could be asked about this number',
-      })
-      continue
+  const noteUnresolved = (number: string, reason: string) => {
+    if (accounted.has(number)) return
+    if (unresolved.some((u) => u.number === number)) return
+    unresolved.push({ number, reason })
+  }
+
+  const takeNext = (): { number: string; index: number } | null => {
+    while (cursor < numbers.length) {
+      const index = cursor
+      const number = numbers[cursor++]
+      if (!accounted.has(number)) return { number, index }
     }
+    return null
+  }
 
-    let raw: unknown[]
-    try {
-      raw = await fetchTracking(creds, [number], { deadline: opts.deadline })
-    } catch (e) {
-      // One dead lookup must not stop the file. The number is reported so a
-      // half-read import is visible rather than silently short. Bring's own
-      // words are carried through - client.ts has already truncated the body,
-      // so a gateway's HTML error page cannot arrive here whole.
-      unresolved.push({
-        number,
-        reason: e instanceof Error ? e.message : 'Bring could not be asked about this number',
-      })
-      continue
-    }
-
+  const adopt = (number: string, index: number, raw: unknown[]) => {
     const first = raw[0] as
       | { consignmentId?: unknown; recipientName?: unknown; packageSet?: unknown }
       | undefined
@@ -147,14 +162,24 @@ export async function resolveConsignments(
       // all - parse.ts takes every run of 15+ digits it finds, so an invoice
       // or customer number in the file reaches this exact line. Both are the
       // warehouse's to answer, which is why the number is kept.
-      unresolved.push({ number, reason: 'Bring has no parcel with this number' })
-      continue
+      noteUnresolved(number, 'Bring has no parcel with this number')
+      return
     }
 
     accounted.add(number)
     accounted.add(consignmentId)
     for (const n of packageNumbers) accounted.add(n)
+    for (let i = unresolved.length - 1; i >= 0; i--) {
+      if (accounted.has(unresolved[i].number)) unresolved.splice(i, 1)
+    }
 
+    const existing = consignmentAt.get(consignmentId)
+    if (existing !== undefined) {
+      if (index < consignmentOrder[existing]) consignmentOrder[existing] = index
+      return
+    }
+    consignmentAt.set(consignmentId, consignments.length)
+    consignmentOrder.push(index)
     consignments.push({
       consignmentId,
       packageNumbers,
@@ -166,5 +191,54 @@ export async function resolveConsignments(
     })
   }
 
-  return { consignments, unresolved }
+  const worker = async () => {
+    for (;;) {
+      if (stopped) return
+      // Checked before the request, not after: starting a lookup we have no time
+      // to finish spends the budget for nothing. Same rule as sync.ts:120.
+      if (opts.deadline !== undefined && Date.now() >= opts.deadline) {
+        stopped = true
+        return
+      }
+      const next = takeNext()
+      if (!next) return
+      if (stopped || (opts.deadline !== undefined && Date.now() >= opts.deadline)) {
+        stopped = true
+        // Says nothing about the parcel, which is almost certainly fine - only
+        // that this run stopped before reaching it. Sending someone to ask the
+        // warehouse about a number nobody ever looked up wastes their morning.
+        noteUnresolved(next.number, OUT_OF_TIME)
+        return
+      }
+
+      let raw: unknown[]
+      try {
+        raw = await fetchTracking(creds, [next.number], { deadline: opts.deadline })
+      } catch (e) {
+        // One dead lookup must not stop the file. The number is reported so a
+        // half-read import is visible rather than silently short. Bring's own
+        // words are carried through - client.ts has already truncated the body,
+        // so a gateway's HTML error page cannot arrive here whole.
+        noteUnresolved(
+          next.number,
+          e instanceof Error ? e.message : 'Bring could not be asked about this number',
+        )
+        continue
+      }
+      adopt(next.number, next.index, raw)
+    }
+  }
+
+  const workers = Math.min(LOOKUP_CONCURRENCY, numbers.length)
+  if (workers > 0) await Promise.all(Array.from({ length: workers }, () => worker()))
+
+  // Numbers no worker started. In-flight lookups have already finished: this
+  // runs only after every worker returns, so a sibling answer can still have
+  // accounted for one of them and noteUnresolved will leave it alone.
+  for (let i = cursor; i < numbers.length; i++) noteUnresolved(numbers[i], OUT_OF_TIME)
+
+  const ordered = consignments.map((c, i) => ({ c, at: consignmentOrder[i] }))
+  ordered.sort((a, b) => a.at - b.at)
+  unresolved.sort((a, b) => (firstIndex.get(a.number) ?? 0) - (firstIndex.get(b.number) ?? 0))
+  return { consignments: ordered.map((o) => o.c), unresolved }
 }

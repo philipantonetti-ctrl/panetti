@@ -21,6 +21,29 @@ import { linkDhlShipments } from '../dhl/link'
 /** Prisma stores Bytes as a plain Uint8Array; a Node Buffer is copied into one. */
 const bytes = (b: Buffer): Uint8Array<ArrayBuffer> => new Uint8Array(b)
 
+/**
+ * Shipment upserts that do not choose an order. A day's file does hundreds of
+ * these one after another, which is its own slice of the timeout once the
+ * lookups have already used the budget. Matching stays in file order elsewhere:
+ * two parcels for one order have to see each other's row.
+ */
+const WRITE_CONCURRENCY = 8
+
+async function runPool<T>(items: readonly T[], run: (item: T) => Promise<void>) {
+  if (items.length === 0) return
+  let cursor = 0
+  const worker = async () => {
+    for (;;) {
+      const index = cursor++
+      if (index >= items.length) return
+      await run(items[index])
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(WRITE_CONCURRENCY, items.length) }, () => worker()))
+}
+
+type EmailReport = { rowsParsed: number; jobsQueued: number }
+
 export type ImportResult = {
   importId: string
   /**
@@ -57,6 +80,12 @@ export type ImportResult = {
    * when parcels stop attaching; null means this path does not read names.
    */
   namesRead: number | null
+  /**
+   * ReportTrackingEmail rows written for this file. 0 unless it was an emailed
+   * report that passed the customer-mail gate. Those rows are written before
+   * the carrier lookups, so a lookup that runs out of time does not drop them.
+   */
+  jobsQueued: number
 }
 
 /**
@@ -169,7 +198,7 @@ export async function importTrackingFile(
     },
   })
 
-  return { importId: record.id, parsed: seen, linked, unmatched, unaccounted, namesRead: null }
+  return { importId: record.id, parsed: seen, linked, unmatched, unaccounted, namesRead: null, jobsQueued: 0 }
 }
 
 /**
@@ -198,6 +227,32 @@ export async function importWarehouseFile(
   filename: string,
   source: 'UPLOAD' | 'EMAIL',
   opts: { deadline?: number; notifyCustomers?: boolean } = {},
+): Promise<ImportResult> {
+  const started = Date.now()
+  const emailReport: EmailReport = { rowsParsed: 0, jobsQueued: 0 }
+  try {
+    return await runWarehouseImport(buf, filename, source, opts, emailReport)
+  } finally {
+    if (source === 'EMAIL') {
+      // One line per emailed file: the name, how many rows, how many mail
+      // jobs, how long. Never the spreadsheet, a customer address, or a secret.
+      console.info(JSON.stringify({
+        event: 'delivery.inbound.import',
+        filename,
+        rowsParsed: emailReport.rowsParsed,
+        jobsQueued: emailReport.jobsQueued,
+        durationMs: Date.now() - started,
+      }))
+    }
+  }
+}
+
+async function runWarehouseImport(
+  buf: Buffer,
+  filename: string,
+  source: 'UPLOAD' | 'EMAIL',
+  opts: { deadline?: number; notifyCustomers?: boolean },
+  emailReport: EmailReport,
 ): Promise<ImportResult> {
   const receivedAt = new Date()
 
@@ -243,12 +298,14 @@ export async function importWarehouseFile(
           unmatched: rows.length ? JSON.stringify(rows) : null,
         },
       })
-      return { importId: record.id, parsed, linked, unmatched: rows, unaccounted: rows.length, namesRead: null }
+      emailReport.rowsParsed = parsed
+      return { importId: record.id, parsed, linked, unmatched: rows, unaccounted: rows.length, namesRead: null, jobsQueued: 0 }
     } catch (e) {
       // Same rule as the Bring block below: a throw that escapes unrecorded is
       // the silent morning this feature exists to prevent.
       const error = e instanceof Error ? e.message : 'Could not import this file'
       const parsed = dhl.shipments.length + dhl.skipped.length
+      emailReport.rowsParsed = parsed
       await recordFailedAttempt(filename, source, buf, {
         rowsParsed: parsed, rowsLinked: 0, rowsUnmatched: parsed, error,
       })
@@ -272,14 +329,20 @@ export async function importWarehouseFile(
   // DHL rows name the shop order or the customer. They are linked here and kept
   // out of the Bring lookup: Bring has never heard of a DHL parcel.
   let dhlParcels: EodDhlParcel[] = []
+  let sheetRows: Record<string, string>[] = []
+  let sheetError: string | null = null
   if (filename.toLowerCase().endsWith('.xlsx')) {
     try {
-      const split = eodDhlRows(xlsxToRows(buf))
+      sheetRows = xlsxToRows(buf)
+      const split = eodDhlRows(sheetRows)
       dhlParcels = split.parcels
       const excluded = new Set(split.excludedNumbers)
       numbers = numbers.filter(n => !excluded.has(n))
-    } catch {
+    } catch (e) {
       // Not a row-readable workbook. The number path below is unchanged.
+      // Queuing customer mail needs these rows; that used to throw at the
+      // end, after the carrier lookups had already spent the budget.
+      sheetError = e instanceof Error ? e.message : 'This file could not be read as an Excel file.'
     }
   }
 
@@ -316,8 +379,43 @@ export async function importWarehouseFile(
   let unresolved: UnresolvedNumber[] = []
   let linked = 0
   const unmatched: UnmatchedRow[] = []
+  // Set once the tracking-email jobs exist, so a later failure updates that
+  // row instead of writing a second one and leaving the jobs behind.
+  let queuedImportId: string | null = null
 
   try {
+    if (source === 'EMAIL' && opts.notifyCustomers) {
+      // Grouping is the sheet we already parsed. It does not ask a carrier.
+      // The lookups below are what ran past 60s on 14 Dec 2026, and a platform
+      // kill is not a throw, so a job created after them is a job that was
+      // never written. The counts on this row are filled in when the import
+      // finishes. The unique (importId, reference) and the order-level
+      // "already sent" claim are unchanged.
+      if (sheetError) throw new Error(sheetError)
+      const groups = [...reportGroups(sheetRows), ...dhlReportGroups(dhlParcels)]
+      const queued = await db.trackingImport.create({
+        data: {
+          filename,
+          source,
+          file: bytes(buf),
+          fileRules: RULES_VERSION,
+          rowsParsed: 0,
+          rowsLinked: 0,
+          rowsUnmatched: 0,
+          namesRead: labels ? labels.rows : 0,
+          ...(groups.length > 0 && {
+            trackingEmails: {
+              createMany: {
+                data: groups.map(group => ({ ...group, nextAttemptAt: receivedAt })),
+              },
+            },
+          }),
+        },
+      })
+      queuedImportId = queued.id
+      emailReport.jobsQueued = groups.length
+    }
+
     // getDeliveryConfig's own docstring promises it never throws, but it does
     // a findUnique, so it is guarded here like everything else in this block
     // rather than trusted on faith.
@@ -379,23 +477,24 @@ export async function importWarehouseFile(
         // so a refusal the rules later resolve (the twin order gets its own
         // parcel) resolves itself. Due tomorrow: the parcel is not moving yet
         // and a person may link it first.
-        for (const trackingNumber of c.packageNumbers) {
-          await db.shipment.upsert({
-            where: { trackingNumber },
-            create: {
-              trackingNumber,
-              ...facts,
-              unlinkedReason: outcome.reason,
-              nextPollAt: new Date(receivedAt.getTime() + 24 * 60 * 60 * 1000),
-            },
-            // Never unlinks: a row a person or an earlier night already
-            // attached keeps its order, and only learns the facts.
-            update: { ...updateFacts },
-          })
-        }
+        await Promise.all(c.packageNumbers.map(trackingNumber => db.shipment.upsert({
+          where: { trackingNumber },
+          create: {
+            trackingNumber,
+            ...facts,
+            unlinkedReason: outcome.reason,
+            nextPollAt: new Date(receivedAt.getTime() + 24 * 60 * 60 * 1000),
+          },
+          // Never unlinks: a row a person or an earlier night already
+          // attached keeps its order, and only learns the facts.
+          update: { ...updateFacts },
+        })))
         continue
       }
-      for (const trackingNumber of c.packageNumbers) {
+      // The packages of one consignment share an order, so their writes do not
+      // have to wait on each other. The next consignment does: its match has
+      // to see this link, or a second box for the same order would also match.
+      await Promise.all(c.packageNumbers.map(async (trackingNumber) => {
         await db.shipment.upsert({
           where: { trackingNumber },
           // Due immediately, so the next cron run picks it up.
@@ -422,12 +521,25 @@ export async function importWarehouseFile(
           where: { trackingNumber, orderId: null, dismissedAt: null },
           data: { orderId: outcome.orderId, linkSource, unlinkedReason: null },
         })
-      }
+      }))
       // Once per CONSIGNMENT, not per package: a two-package consignment
       // that matches still counts once here, so `linked` stays in the same
       // unit as `parsed` below and the two totals actually add up.
       linked++
     }
+
+    const bringShaped = unresolved.filter(u => BRING_SHAPED.test(u.number))
+    // These upserts do not choose an order, so a large unresolved tail (the
+    // shape of a deadline cut) does not have to be one round trip per number.
+    // Adopt, never reset: a row may already be identified, or mid-way.
+    await runPool(bringShaped, async (u) => {
+      const name = labels?.names.get(u.number) ?? null
+      await db.shipment.upsert({
+        where: { trackingNumber: u.number },
+        create: { trackingNumber: u.number, carrier: 'UNKNOWN', nextPollAt: new Date(), recipientName: name },
+        update: {},
+      })
+    })
 
     for (const u of unresolved) {
       // A Bring-shaped number Bring does not know is not a verdict: the
@@ -438,12 +550,6 @@ export async function importWarehouseFile(
       // first to answer owns the row - see lib/delivery/identify.ts.
       if (BRING_SHAPED.test(u.number)) {
         const name = labels?.names.get(u.number) ?? null
-        await db.shipment.upsert({
-          where: { trackingNumber: u.number },
-          create: { trackingNumber: u.number, carrier: 'UNKNOWN', nextPollAt: new Date(), recipientName: name },
-          // Adopt, never reset: it may already be identified, or mid-way.
-          update: {},
-        })
         const existing = await db.shipment.findUnique({
           where: { trackingNumber: u.number },
           select: { orderId: true },
@@ -501,28 +607,32 @@ export async function importWarehouseFile(
     // "5 unmatched, 2 explained" is the shape of that drift.
     const unaccounted = unmatched.length
 
-    const record = await db.trackingImport.create({
-      data: {
-        filename,
-        source,
-        // Kept whole, so a rule added later is applied to this file by the
-        // cron on its own - see lib/bring/reread.ts.
-        file: bytes(buf),
-        fileRules: RULES_VERSION,
-        rowsParsed: parsed,
-        rowsLinked: linked,
-        rowsUnmatched: unaccounted,
-        unmatched: unmatched.length ? JSON.stringify(unmatched) : null,
-        namesRead: labels ? labels.rows : 0,
-        ...(source === 'EMAIL' && opts.notifyCustomers && {
-          trackingEmails: { createMany: { data: [...reportGroups(xlsxToRows(buf)), ...dhlReportGroups(dhlParcels)].map(group => ({
-            ...group, nextAttemptAt: receivedAt,
-          })) } },
-        }),
-      },
-    })
+    const counts = {
+      rowsParsed: parsed,
+      rowsLinked: linked,
+      rowsUnmatched: unaccounted,
+      unmatched: unmatched.length ? JSON.stringify(unmatched) : null,
+      namesRead: labels ? labels.rows : 0,
+    }
+    const record = queuedImportId
+      ? await db.trackingImport.update({ where: { id: queuedImportId }, data: counts })
+      : await db.trackingImport.create({
+          data: {
+            filename,
+            source,
+            // Kept whole, so a rule added later is applied to this file by the
+            // cron on its own - see lib/bring/reread.ts.
+            file: bytes(buf),
+            fileRules: RULES_VERSION,
+            ...counts,
+          },
+        })
 
-    return { importId: record.id, parsed, linked, unmatched, unaccounted, namesRead: labels ? labels.rows : 0 }
+    emailReport.rowsParsed = parsed
+    return {
+      importId: record.id, parsed, linked, unmatched, unaccounted,
+      namesRead: labels ? labels.rows : 0, jobsQueued: emailReport.jobsQueued,
+    }
   } catch (e) {
     const error = e instanceof Error ? e.message : 'Could not import this file'
     // Derived from what was parsed, NOT as `unresolved.length + unmatched.length`.
@@ -532,12 +642,21 @@ export async function importWarehouseFile(
     // parcels - against the promise ImportResult makes, that parsed is always
     // linked + unaccounted. Same shape as importTrackingFile's `unaccounted`.
     const parsed = consignments.length + unresolved.length + dhlParcels.length
-    await recordFailedAttempt(filename, source, buf, {
+    emailReport.rowsParsed = parsed
+    const fields = {
       rowsParsed: parsed,
       rowsLinked: linked,
       rowsUnmatched: Math.max(0, parsed - linked),
       error,
-    })
+    }
+    // Jobs, when this email was allowed to queue them, already sit on
+    // queuedImportId. A second row here would hide them behind a failure
+    // line that has none.
+    if (queuedImportId) {
+      await db.trackingImport.update({ where: { id: queuedImportId }, data: fields }).catch(() => {})
+    } else {
+      await recordFailedAttempt(filename, source, buf, fields)
+    }
     throw e
   }
 }
