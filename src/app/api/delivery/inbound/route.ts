@@ -7,20 +7,23 @@ import { isRecentWarehouseReport, queuesCustomerTracking } from '@/lib/warehouse
 const NO_STORE = { 'Cache-Control': 'private, no-store' }
 
 /** Reading a file and asking Bring about every parcel in it is not instant. */
-export const maxDuration = 60
+export const maxDuration = 300
 
 /**
- * Leaves 10s of the 60s ceiling for the parse, the database writes and the
- * response itself. Only the Bring lookups inside resolveConsignments check
- * this - one HTTP call per parcel, the one part of the chain that can
- * genuinely run long - so a slow Bring day stops the import cleanly instead
- * of the platform killing the function mid-write. Same shape as
- * SHOPS_DEADLINE_MS in api/cron/sync/route.ts.
+ * Leaves 10s of the 300s ceiling for the database writes and the response.
+ * Only the carrier lookups inside resolveConsignments check this - one HTTP
+ * call per number, several in flight - so a slow Bring day stops new lookups
+ * cleanly instead of the platform killing the function mid-write. Same shape
+ * as SHOPS_DEADLINE_MS in api/cron/sync/route.ts, derived from this route's
+ * own maxDuration so the two cannot drift.
+ *
+ * Tracking-email jobs are written before those lookups. This deadline can
+ * end the import early without losing them.
  *
  * It is a budget for the WHOLE REQUEST, spent once and shared by every
  * attachment - see the single `deadline` computed before the loop below.
  */
-const IMPORT_DEADLINE_MS = 50_000
+const IMPORT_DEADLINE_MS = (maxDuration - 10) * 1_000
 
 /** What the warehouse could plausibly attach that we can actually read. */
 const READABLE = /\.(xlsx|csv|txt|pdf)$/i
@@ -194,10 +197,9 @@ export async function POST(req: Request) {
 
   // ONE budget for the whole request, spent before the loop rather than inside
   // it. Computed per attachment, two readable attachments each claimed a fresh
-  // 50s against a 60s maxDuration for the request as a whole - and a platform
+  // budget against maxDuration for the request as a whole - and a platform
   // timeout is not a JS throw, so nothing in importWarehouseFile's guard runs:
-  // no row is written, no 200 is returned, and Postmark redelivers the same
-  // payload forever.
+  // no 200 is returned, and Postmark redelivers the same payload forever.
   const deadline = Date.now() + IMPORT_DEADLINE_MS
 
   for (const a of attachments) {

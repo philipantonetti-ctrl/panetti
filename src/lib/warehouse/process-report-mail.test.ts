@@ -16,7 +16,7 @@ beforeEach(() => {
   vi.mocked(sendTracking).mockResolvedValue({ status: 'sent' })
 })
 it('passes the shared reference and matched order through the duplicate-protected sender', async () => {
-  expect(await run()).toEqual({ processed: 1, sent: 1 })
+  expect(await run()).toEqual({ processed: 1, sent: 1, skipped: [] })
   expect(sendTracking).toHaveBeenCalledWith({ shop: 'mazzetti.no', reference: '01234', orderNumber: '00123', carrier: 'DHL', parcels: ['01234'] }, false, undefined, 'o', expect.any(Date))
   expect(db.reportTrackingEmail.updateMany).toHaveBeenLastCalledWith(expect.objectContaining({ data: { result: 'sent', nextAttemptAt: null } }))
 })
@@ -29,6 +29,18 @@ it('rechecks an unmatched parcel later and processes it after it links', async (
 })
 it('skips a job claimed by a concurrent worker', async () => {
   vi.mocked(db.reportTrackingEmail.updateMany).mockResolvedValueOnce({ count: 0 })
-  expect(await run()).toEqual({ processed: 0, sent: 0 })
+  expect(await run()).toEqual({ processed: 0, sent: 0, skipped: [] })
   expect(sendTracking).not.toHaveBeenCalled()
+})
+
+it('counts a skip by reason and removes the customer email', async () => {
+  vi.mocked(sendTracking).mockResolvedValue({
+    status: 'dry-run',
+    reason: 'would send to order 00123 (plain, 01234, buyer@example.test)',
+  })
+  expect(await run()).toEqual({
+    processed: 1,
+    sent: 0,
+    skipped: [{ reason: 'would send to order 00123 (plain, 01234, [redacted])', count: 1 }],
+  })
 })

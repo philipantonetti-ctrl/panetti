@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 const fetchTracking = vi.fn()
 vi.mock('./client', () => ({ fetchTracking: (...a: unknown[]) => fetchTracking(...a) }))
 
-const { resolveConsignments } = await import('./consignments')
+const { resolveConsignments, LOOKUP_CONCURRENCY } = await import('./consignments')
 
 const CREDS = { uid: 'a@b.test', key: 'k', clientUrl: 'https://example.test/' }
 
@@ -14,7 +14,11 @@ const reply = (
   recipientName = 'Test Person',
 ) => ({ consignmentId, recipientName, packageSet: packages })
 
-beforeEach(() => fetchTracking.mockReset())
+beforeEach(() => {
+  // mockReset() returns the mock. An expression-bodied hook would hand that
+  // function back to Vitest, which then calls it again as this test's cleanup.
+  fetchTracking.mockReset()
+})
 
 describe('resolveConsignments', () => {
   it('asks for exactly one number per request - Bring answers about only one', async () => {
@@ -44,8 +48,10 @@ describe('resolveConsignments', () => {
     ])
   })
 
-  it('skips a number an earlier response already accounted for', async () => {
+  it('keeps one consignment when concurrent lookups return the same parcel', async () => {
     // One consignment, two packages. The file lists both, plus the shipment ref.
+    // Those three are started together; each request still carries one number,
+    // and the three answers collapse to the one consignment.
     fetchTracking.mockResolvedValue([
       reply('73325383667043604', [
         { packageNumber: '373325386490957422', recipientEmailAddress: 'x@example.test' },
@@ -57,13 +63,76 @@ describe('resolveConsignments', () => {
       '373325386490957439',
       '73325383667043604',
     ])
-    expect(fetchTracking).toHaveBeenCalledTimes(1)
+    expect(fetchTracking.mock.calls.length).toBeGreaterThan(1)
+    for (const call of fetchTracking.mock.calls) expect(call[1]).toHaveLength(1)
     expect(consignments).toHaveLength(1)
     expect(consignments[0].packageNumbers).toEqual([
       '373325386490957422',
       '373325386490957439',
     ])
     expect(unresolved).toEqual([])
+  })
+
+  it('does not ask about a number an earlier response already accounted for', async () => {
+    const first = '373325386490957422'
+    const covered = '373325386490957439'
+    const consignmentId = '73325383667043604'
+    fetchTracking.mockImplementation(async (_creds: unknown, nums: string[]) => {
+      if (nums[0] === first) {
+        return [reply(consignmentId, [
+          { packageNumber: first, recipientEmailAddress: 'x@example.test' },
+          { packageNumber: covered },
+        ])]
+      }
+      return []
+    })
+    const fillers = Array.from({ length: LOOKUP_CONCURRENCY - 1 }, (_, i) => String(900000000000000 + i))
+    const { consignments } = await resolveConsignments(CREDS, [first, ...fillers, covered, consignmentId])
+    const asked = fetchTracking.mock.calls.map(call => (call[1] as string[])[0])
+    expect(asked).toContain(first)
+    expect(asked).not.toContain(covered)
+    expect(asked).not.toContain(consignmentId)
+    expect(consignments).toHaveLength(1)
+    for (const call of fetchTracking.mock.calls) expect(call[1]).toHaveLength(1)
+  })
+
+  it('looks up independent numbers concurrently', async () => {
+    let inFlight = 0
+    let maxInFlight = 0
+    let release: () => void = () => {}
+    const gate = new Promise<void>(resolve => { release = resolve })
+    fetchTracking.mockImplementation(async () => {
+      inFlight++
+      maxInFlight = Math.max(maxInFlight, inFlight)
+      await gate
+      inFlight--
+      return []
+    })
+    const numbers = Array.from({ length: LOOKUP_CONCURRENCY }, (_, i) => String(800000000000000 + i))
+    const pending = resolveConsignments(CREDS, numbers)
+    try {
+      await vi.waitFor(() => expect(maxInFlight).toBe(LOOKUP_CONCURRENCY))
+    } finally {
+      release()
+    }
+    const { unresolved } = await pending
+    expect(unresolved).toHaveLength(LOOKUP_CONCURRENCY)
+    expect(fetchTracking).toHaveBeenCalledTimes(LOOKUP_CONCURRENCY)
+    for (const call of fetchTracking.mock.calls) expect(call[1]).toHaveLength(1)
+  })
+
+  it('returns consignments in file order when a later lookup finishes first', async () => {
+    fetchTracking.mockImplementation((_creds: unknown, nums: string[]) => {
+      const number = nums[0]
+      const body = [reply(number === '111111111111111' ? 'FIRST' : 'SECOND', [
+        { packageNumber: number, recipientEmailAddress: 'x@example.test' },
+      ])]
+      return number === '222222222222222'
+        ? Promise.resolve(body)
+        : new Promise(resolve => setTimeout(() => resolve(body), 40))
+    })
+    const { consignments } = await resolveConsignments(CREDS, ['111111111111111', '222222222222222'])
+    expect(consignments.map(c => c.consignmentId)).toEqual(['FIRST', 'SECOND'])
   })
 
   // The three ways a number can fail to resolve each get their OWN words. A

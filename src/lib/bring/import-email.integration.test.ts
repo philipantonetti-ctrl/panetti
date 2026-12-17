@@ -159,15 +159,58 @@ describe('importWarehouseFile', () => {
 
   it('queues a grouped reference with the saved report only for verified email intake', async () => {
     resolveConsignments.mockResolvedValue({ consignments: [], unresolved: [] })
-    const reference = 'LEDTEK-012345'
-    const pieces = ['473999999000000001', '473999999000000002']
-    const file = sheet(pieces.map(n => ({ ...ltasRow(n, 'Buyer'), Order: reference })))
-    const emailed = await importWarehouseFile(file, 'named.xlsx', 'EMAIL', { notifyCustomers: true })
-    const jobs = await db.reportTrackingEmail.findMany({ where: { importId: emailed.importId } })
-    expect(jobs).toHaveLength(1)
-    expect(jobs[0]).toMatchObject({ reference, parcels: pieces.map(piece => ({ piece, consignment: '' })) })
-    const upload = await importWarehouseFile(file, 'named.xlsx', 'UPLOAD')
-    expect(await db.reportTrackingEmail.count({ where: { importId: upload.importId } })).toBe(0)
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const reference = 'LEDTEK-012345'
+      const pieces = ['473999999000000001', '473999999000000002']
+      const file = sheet(pieces.map(n => ({ ...ltasRow(n, 'Buyer'), Order: reference })))
+      const emailed = await importWarehouseFile(file, 'named.xlsx', 'EMAIL', { notifyCustomers: true })
+      const jobs = await db.reportTrackingEmail.findMany({ where: { importId: emailed.importId } })
+      expect(jobs).toHaveLength(1)
+      expect(jobs[0]).toMatchObject({ reference, parcels: pieces.map(piece => ({ piece, consignment: '' })) })
+      expect(emailed.jobsQueued).toBe(1)
+      const line = info.mock.calls.map(c => String(c[0])).find(l => l.includes('delivery.inbound.import'))
+      expect(JSON.parse(line ?? '')).toMatchObject({
+        filename: 'named.xlsx', rowsParsed: emailed.parsed, jobsQueued: 1,
+      })
+      expect(typeof JSON.parse(line ?? '').durationMs).toBe('number')
+      expect(line).not.toContain('@')
+      const upload = await importWarehouseFile(file, 'named.xlsx', 'UPLOAD')
+      expect(await db.reportTrackingEmail.count({ where: { importId: upload.importId } })).toBe(0)
+      expect(upload.jobsQueued).toBe(0)
+      expect(info.mock.calls.filter(c => String(c[0]).includes('delivery.inbound.import'))).toHaveLength(1)
+    } finally {
+      info.mockRestore()
+    }
+  })
+
+  it('queues tracking emails before the carrier lookup and keeps them when the lookup fails', async () => {
+    const reference = 'LEDTEK-88001'
+    let jobsAtLookup = -1
+    resolveConsignments.mockImplementation(async () => {
+      jobsAtLookup = await db.reportTrackingEmail.count({ where: { reference } })
+      throw new Error('Bring timed out')
+    })
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    try {
+      const file = sheet([{ ...ltasRow('473999999000000099', 'Buyer'), Order: reference }])
+      await expect(
+        importWarehouseFile(file, 'named.xlsx', 'EMAIL', { notifyCustomers: true }),
+      ).rejects.toThrow(/Bring timed out/)
+      expect(jobsAtLookup).toBe(1)
+      const rows = await db.trackingImport.findMany({
+        where: { filename: 'named.xlsx', error: { contains: 'Bring timed out' } },
+        include: { trackingEmails: true },
+      })
+      expect(rows).toHaveLength(1)
+      expect(rows[0].trackingEmails).toHaveLength(1)
+      expect(rows[0].trackingEmails[0]).toMatchObject({ reference })
+      const line = info.mock.calls.map(c => String(c[0])).find(l => l.includes('delivery.inbound.import'))
+      expect(JSON.parse(line ?? '')).toMatchObject({ filename: 'named.xlsx', jobsQueued: 1 })
+      expect(line).not.toContain('@')
+    } finally {
+      info.mockRestore()
+    }
   })
 
   it('records the run, with the source, so a silent morning is visible', async () => {

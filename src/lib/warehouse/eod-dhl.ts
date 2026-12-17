@@ -88,26 +88,52 @@ export function dhlReportGroups(parcels: EodDhlParcel[]) {
   return [...groups.entries()].map(([reference, groupParcels]) => ({ reference, parcels: groupParcels }))
 }
 
+function shopHost(wooUrl: string | null) {
+  if (!wooUrl) return null
+  try { return new URL(wooUrl).hostname.replace(/^www\./, '') } catch { return null }
+}
+
 export async function linkEodDhlParcels(parcels: EodDhlParcel[], now: Date) {
   let linked = 0
   const unmatched: { orderNumber: string; trackingNumber: string; reason: string }[] = []
+  // One read for the whole file. This used to ask for every delivery-tracked
+  // shop, and then for that shop's order, once per parcel.
+  const needsShop = parcels.some(p => p.site && p.orderNumber)
+  const shops = needsShop
+    ? await db.shop.findMany({
+        where: { deliveryTrackingFrom: { not: null }, wooUrl: { not: null } },
+        select: { id: true, wooUrl: true },
+      })
+    : []
+  const shopsFor = (site: string) => shops.filter(s => shopHost(s.wooUrl) === site)
+  const wanted: { shopId: string; number: string }[] = []
+  const seenPair = new Set<string>()
+  for (const parcel of parcels) {
+    if (!parcel.site || !parcel.orderNumber) continue
+    const match = shopsFor(parcel.site)
+    if (match.length !== 1) continue
+    const key = `${match[0].id}\0${parcel.orderNumber}`
+    if (seenPair.has(key)) continue
+    seenPair.add(key)
+    wanted.push({ shopId: match[0].id, number: parcel.orderNumber })
+  }
+  const found = wanted.length
+    ? await db.order.findMany({
+        where: { OR: wanted.map(w => ({ shopId: w.shopId, number: w.number })) },
+        select: { id: true, shopId: true, number: true },
+      })
+    : []
+  const ordersFor = (shopId: string, number: string) =>
+    found.filter(o => o.shopId === shopId && o.number === number)
+
   for (const parcel of parcels) {
     let orderId: string | null = null
     let source: 'EOD_ORDER' | 'EOD_EMAIL' | null = null
     let reason = 'DHL row did not match an order number or a customer email'
     if (parcel.site && parcel.orderNumber) {
-      const shops = await db.shop.findMany({
-        where: { deliveryTrackingFrom: { not: null }, wooUrl: { not: null } },
-        select: { id: true, wooUrl: true },
-      })
-      const shop = shops.filter(s => {
-        try { return new URL(s.wooUrl!).hostname.replace(/^www\./, '') === parcel.site } catch { return false }
-      })
+      const shop = shopsFor(parcel.site)
       if (shop.length === 1) {
-        const orders = await db.order.findMany({
-          where: { shopId: shop[0].id, number: parcel.orderNumber },
-          select: { id: true }, take: 2,
-        })
+        const orders = ordersFor(shop[0].id, parcel.orderNumber)
         if (orders.length === 1) { orderId = orders[0].id; source = 'EOD_ORDER' }
         else reason = orders.length === 0 ? `No order ${parcel.orderNumber} in ${parcel.site}` : `Order ${parcel.orderNumber} matched ${orders.length} orders`
       } else reason = shop.length === 0 ? `${parcel.site} is not delivery-tracked` : `${parcel.site} matched ${shop.length} shops`
