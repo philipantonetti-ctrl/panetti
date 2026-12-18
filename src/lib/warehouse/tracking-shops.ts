@@ -9,10 +9,9 @@
  * A parcel the carrier lookup has already identified can override that when
  * the email is sent (see process-report-mail.ts).
  *
- * Contact addresses are the ones published on each shop, or the mailbox the
- * repo already seeds. panetti.no stays post@panetti.no, the address production
- * already sends from. mazzetti.dk publishes no address and has no mailbox in
- * the repo, so a send waits for reminderSenderEmail or an inbox.
+ * Contact addresses are the Gorgias helpdesk inboxes Philip confirmed on
+ * 14 Dec 2026, so a reply lands in Gorgias. panetti.no stays post@panetti.no,
+ * the address production already sends from.
  */
 import type { TrackingCarrier } from './shop-carrier'
 
@@ -94,7 +93,7 @@ export const TRACKING_SHOPS: TrackingShop[] = [
   },
   {
     domain: 'mazzetti.no', brand: 'mazzetti', brandName: 'Mazzetti', language: 'nb', country: 'NO', currency: 'NOK',
-    carrier: 'DHL', vat: 1.25, timeZone: 'Europe/Oslo', contact: 'support@mazzetti.no', site: 'https://www.mazzetti.no',
+    carrier: 'DHL', vat: 1.25, timeZone: 'Europe/Oslo', contact: 'kontakt@mazzetti.no', site: 'https://www.mazzetti.no',
     tagline: 'Massasje hjemme', instagram: 'https://www.instagram.com/mazzettinordics/', tiktok: null,
     ...mazzettiLogo, trust: ['5 år', 'Garanti', 'Gratis', 'Frakt', 'Hjem', 'Til deg'],
   },
@@ -106,7 +105,7 @@ export const TRACKING_SHOPS: TrackingShop[] = [
   },
   {
     domain: 'mazzetti.dk', brand: 'mazzetti', brandName: 'Mazzetti', language: 'da', country: 'DK', currency: 'DKK',
-    carrier: 'DHL', vat: 1.25, timeZone: 'Europe/Copenhagen', contact: null, site: 'https://www.mazzetti.dk',
+    carrier: 'DHL', vat: 1.25, timeZone: 'Europe/Copenhagen', contact: 'kundeservice@mazzetti.dk', site: 'https://www.mazzetti.dk',
     tagline: 'Massage derhjemme', instagram: 'https://www.instagram.com/mazzettinordics/', tiktok: null,
     ...mazzettiLogo, trust: ['5 år', 'Garanti', 'Gratis', 'Fragt', 'Hjem', 'Til dig'],
   },

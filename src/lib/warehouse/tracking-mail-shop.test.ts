@@ -22,6 +22,16 @@ function render(shop: TrackingShop) {
   })
 }
 
+it('uses the confirmed Gorgias addresses for Mazzetti Norway and Denmark', () => {
+  const norway = TRACKING_SHOPS.find(shop => shop.domain === 'mazzetti.no')!
+  const denmark = TRACKING_SHOPS.find(shop => shop.domain === 'mazzetti.dk')!
+  expect(norway.contact).toBe('kontakt@mazzetti.no')
+  expect(denmark.contact).toBe('kundeservice@mazzetti.dk')
+  expect(render(norway).html).toContain('mailto:kontakt@mazzetti.no')
+  expect(render(denmark).html).toContain('mailto:kundeservice@mazzetti.dk')
+  expect(render(denmark).text).toContain('kundeservice@mazzetti.dk')
+})
+
 it('points each country at its own carrier page', () => {
   expect(customerTrackingUrl('473325380100010001', 'BRING', 'SE')).toBe('https://tracking.bring.com/tracking/473325380100010001')
   expect(customerTrackingUrl('473325380100010001', 'DHL', 'DE')).toBe('https://www.dhl.com/de-de/home/tracking.html?tracking-id=473325380100010001')
