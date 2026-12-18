@@ -448,17 +448,17 @@ export function mazzettiTiles(language: TrackingLanguage): MazzettiTile[] {
     { file: room, title: 'Garanti og vilkår', blurb: '5 års garanti og gratis fragt.', url: 'https://www.mazzetti.dk/vilkar-og-betingelser/', alt: 'Mazzetti-stol i et rum' },
   ]
   if (language === 'fi') return [
-    { file: chair, title: 'Advanced Comfort', blurb: 'Tuoli, joka on matkalla kotiisi.', url: 'https://mazzetti.fi/mazzetti-advanced-comfort-hierontatuoli-musta/', alt: 'Musta Mazzetti Advanced Comfort' },
+    { file: chair, title: 'Advanced Comfort', blurb: 'Tuoli, joka on matkalla kotiisi.', url: 'https://mazzetti.fi/mazzetti-hierontatuoli-testin-paras/', alt: 'Musta Mazzetti Advanced Comfort' },
     { file: beige, title: '5 vuoden takuu', blurb: 'Materiaali- ja valmistusvirheet kuuluvat takuuseen.', url: 'https://mazzetti.fi/garanti/', alt: 'Beige Mazzetti Advanced Comfort' },
     { file: room, title: 'Toimitus ja ehdot', blurb: 'Ilmainen toimitus kotiovelle.', url: 'https://mazzetti.fi/ehdot-ja-edellytykset/', alt: 'Mazzetti-tuoli huoneessa' },
   ]
   if (language === 'de') return [
-    { file: chair, title: 'Advanced Comfort', blurb: 'Der Sessel, der zu dir unterwegs ist.', url: 'https://www.mazzetti.no/mazzetti-advanced-comfort-massasjestol-svart/', alt: 'Schwarzer Mazzetti Advanced Comfort' },
+    { file: chair, title: 'Advanced Comfort', blurb: 'Der Sessel, der zu dir unterwegs ist.', url: 'https://www.mazzetti.no/mazzetti-massasjestol-best-i-test/', alt: 'Schwarzer Mazzetti Advanced Comfort' },
     { file: beige, title: '5 Jahre Garantie', blurb: 'Material- und Herstellungsfehler sind abgedeckt.', url: 'https://www.mazzetti.no/vilkar-og-betingelser/', alt: 'Beiger Mazzetti Advanced Comfort' },
     { file: room, title: 'Kostenloser Versand', blurb: 'Der Sessel kommt zu dir nach Hause.', url: 'https://www.mazzetti.no/vilkar-og-betingelser/', alt: 'Mazzetti-Sessel im Raum' },
   ]
   return [
-    { file: chair, title: 'Advanced Comfort', blurb: 'Stolen som er på vei hjem til deg.', url: 'https://www.mazzetti.no/mazzetti-advanced-comfort-massasjestol-svart/', alt: 'Svart Mazzetti Advanced Comfort' },
+    { file: chair, title: 'Advanced Comfort', blurb: 'Stolen som er på vei hjem til deg.', url: 'https://www.mazzetti.no/mazzetti-massasjestol-best-i-test/', alt: 'Svart Mazzetti Advanced Comfort' },
     { file: room, title: 'Stell av stolen', blurb: 'Slik holder du den pen i årevis.', url: 'https://www.mazzetti.no/slik-rengjor-og-vedlikeholder-du-massasjestolen-din/', alt: 'Mazzetti-stol i et rom' },
     { file: beige, title: 'Garanti og vilkår', blurb: '5 års garanti og gratis frakt.', url: 'https://www.mazzetti.no/vilkar-og-betingelser/', alt: 'Beige Mazzetti Advanced Comfort' },
   ]
