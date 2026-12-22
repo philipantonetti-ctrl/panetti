@@ -17,6 +17,12 @@ describe('pageContext', () => {
     expect(pageContext('/forecast')).toMatch(/Forecast: daily sales pace/)
   })
 
+  it('tells the Finance tabs apart', () => {
+    expect(pageContext('/finance/unit-economics')).toMatch(/unit economics/)
+    expect(pageContext('/finance/receivables')).toMatch(/unpaid customer invoices/)
+    expect(pageContext('/finance/payouts')).toMatch(/Dintero payouts/)
+  })
+
   /**
    * The two Ambassadors tabs show different things: the first their sales, the
    * second the roster where one is added. "That" on the second tab is a code or

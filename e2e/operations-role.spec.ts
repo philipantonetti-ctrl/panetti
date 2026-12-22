@@ -142,7 +142,7 @@ test('typing the owner\'s pages into the URL walks him back to his dashboard', a
   await signIn(page, 'operations@ecom.test')
 
   // /finance itself is his - the Receivables tab. Its sibling is not.
-  for (const path of ['/finance/payouts', '/settings/users', '/settings/costs', '/marketing', '/advisor']) {
+  for (const path of ['/finance/payouts', '/finance/unit-economics', '/settings/users', '/settings/costs', '/marketing', '/advisor']) {
     await page.goto(path)
     await expect(page, path).toHaveURL(/\/dashboard/)
   }
@@ -250,17 +250,27 @@ test('Receivables opens for him, and Payouts does not', async ({ page }) => {
 
   // Not even offered the tab, because it is a door that would bounce him.
   await expect(page.getByRole('link', { name: 'Payouts', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Unit economics', exact: true })).toHaveCount(0)
 
   await page.goto('/finance/payouts')
   await expect(page).toHaveURL(/\/dashboard/)
+  await page.goto('/finance/unit-economics')
+  await expect(page).toHaveURL(/\/dashboard/)
+  await page.goto('/finance/receivables')
+  await expect(page).toHaveURL(/\/finance$/)
 })
 
-test('the owner still has both Finance tabs', async ({ page }) => {
+test('the owner opening Finance lands on Unit economics, with Receivables and Payouts beside it', async ({ page }) => {
   await signIn(page, 'admin@ecom.test')
   await page.goto('/finance')
+  await expect(page).toHaveURL(/\/finance\/unit-economics/)
 
+  const tabs = page.getByRole('navigation', { name: 'Section' }).getByRole('link')
+  await expect(tabs).toHaveText(['Unit economics', 'Receivables', 'Payouts'])
+
+  await page.goto('/finance/receivables')
+  await expect(page).toHaveURL(/\/finance\/receivables/)
   await expect(page.getByRole('link', { name: 'Receivables', exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Payouts', exact: true })).toBeVisible()
 
   await page.goto('/finance/payouts')
   await expect(page).toHaveURL(/\/finance\/payouts/)
