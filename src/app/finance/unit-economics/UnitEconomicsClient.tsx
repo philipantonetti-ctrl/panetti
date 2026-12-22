@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { AppShell, PageBody, PageHeader } from '@/components/shell/AppShell'
 import { FINANCE_TABS, PageTabs } from '@/components/shell/PageTabs'
 import { formatMoney, formatMoneyWhole } from '@/lib/money'
@@ -76,22 +76,22 @@ function Kpi({
   hero,
 }: {
   label: string
-  value: string
+  value: ReactNode
   hint?: string
   tone?: 'gain' | 'loss'
   hero?: boolean
 }) {
   return (
-    <div className="min-w-[140px] flex-1 px-4 py-3">
+    <div className="min-w-0 bg-surface px-4 py-4">
       <p className="text-[11px] font-medium uppercase tracking-wide text-faint">{label}</p>
-      <p
-        className={`num mt-1 font-semibold ${hero ? 'text-[1.5rem]' : 'text-[15px]'} ${
+      <div
+        className={`num mt-1 font-semibold tabular-nums ${hero ? 'text-[1.35rem] leading-tight sm:text-[1.5rem]' : 'text-[15px] leading-snug'} ${
           tone === 'gain' ? 'text-gain' : tone === 'loss' ? 'text-loss' : 'text-ink'
         }`}
       >
         {value}
-      </p>
-      {hint && <p className="mt-0.5 text-[12px] text-muted">{hint}</p>}
+      </div>
+      {hint && <p className="mt-1 text-[12px] leading-snug text-muted">{hint}</p>}
     </div>
   )
 }
@@ -199,7 +199,10 @@ export function UnitEconomicsClient({ email }: { email: string }) {
           <div className="skeleton h-[240px] w-full" style={{ borderRadius: 'var(--radius-card)' }} />
         ) : (
           <div className="space-y-6">
-            <div className="flex flex-wrap divide-x divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+            <div
+              data-testid="unit-economics-kpis"
+              className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius-card)] border border-line bg-line sm:grid-cols-2 lg:grid-cols-3"
+            >
               <Kpi
                 hero
                 label="Contribution after ads"
@@ -212,9 +215,15 @@ export function UnitEconomicsClient({ email }: { email: string }) {
               <Kpi
                 label="CPO vs max CAC"
                 value={
-                  k.blendedCpo === null
-                    ? '—'
-                    : `${formatMoney(k.blendedCpo, currency)} / ${moneyOrDash(k.maxCac, currency)}`
+                  k.blendedCpo === null ? (
+                    '—'
+                  ) : (
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                      <span className="whitespace-nowrap">{formatMoney(k.blendedCpo, currency)}</span>
+                      <span className="text-muted">/</span>
+                      <span className="whitespace-nowrap">{moneyOrDash(k.maxCac, currency)}</span>
+                    </span>
+                  )
                 }
                 hint="Ad spend per order, against what an order can afford"
               />
@@ -238,10 +247,10 @@ export function UnitEconomicsClient({ email }: { email: string }) {
                 <h2 className="mb-2 text-[15px] font-semibold text-ink">Urgent reorder and overdue POs</h2>
                 <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
                   {data.alerts.map((a) => (
-                    <li key={`${a.kind}-${a.sku}`} className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 text-[13px]">
-                      <span className="font-medium text-ink">{a.sku}</span>
-                      <span className="text-muted">{a.name}</span>
-                      <span className={a.kind === 'overdue_po' ? 'text-loss' : 'text-warn'}>{a.message}</span>
+                    <li key={`${a.kind}-${a.sku}`} className="flex min-w-0 flex-wrap items-baseline gap-x-3 px-4 py-2.5 text-[13px]">
+                      <span className="shrink-0 font-medium text-ink">{a.sku}</span>
+                      <span className="min-w-0 text-muted">{a.name}</span>
+                      <span className={`min-w-0 ${a.kind === 'overdue_po' ? 'text-loss' : 'text-warn'}`}>{a.message}</span>
                     </li>
                   ))}
                 </ul>

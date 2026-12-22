@@ -28,11 +28,13 @@ const OPERATIONS_PAGES = [...OPERATIONS_TABS, '/account']
  * Pages of his that are matched WHOLE rather than as a prefix.
  *
  * Receivables is one tab of Finance - what customers still owe us, straight
- * from Visma - and the client asked for that tab alone. The Payouts tab beside
- * it carries what Dintero took in fees, so `/finance` must open while
- * `/finance/payouts` still walks him back, which a prefix cannot express.
+ * from Visma - and the client asked for that tab alone. The Payouts and Unit
+ * economics tabs beside it carry fees and margins, so `/finance` must open
+ * while those siblings still walk him back, which a prefix cannot express.
+ * `/finance/receivables` is the owner's address for the same invoices; if he
+ * types it, the page sends him back to `/finance` rather than the dashboard.
  */
-const OPERATIONS_WHOLE_PAGES = ['/finance']
+const OPERATIONS_WHOLE_PAGES = ['/finance', '/finance/receivables']
 
 const isOperationsPage = (pathname: string): boolean =>
   OPERATIONS_PAGES.some((p) => pathname.startsWith(p)) ||

@@ -227,6 +227,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
       // Receivables - what customers still owe us. The client asked for this
       // one tab of Finance, not the Payouts tab beside it.
       '/finance',
+      '/finance/receivables',
       '/account',
     ]) {
       const res = await go(path, token)
@@ -287,7 +288,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
   it('leaves the admin free to walk anywhere', async () => {
     production()
     const token = await asAdmin()
-    for (const path of ['/dashboard', '/orders', '/settings/users', '/b2b', '/finance', '/finance/unit-economics']) {
+    for (const path of ['/dashboard', '/orders', '/settings/users', '/b2b', '/finance', '/finance/receivables', '/finance/unit-economics']) {
       const res = await go(path, token)
       expect(res.headers.get('location'), path).toBeNull()
     }

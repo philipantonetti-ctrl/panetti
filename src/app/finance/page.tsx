@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { AppShell, PageBody, PageHeader } from '@/components/shell/AppShell'
-import { FINANCE_TABS, PageTabs } from '@/components/shell/PageTabs'
 import { currentUser } from '@/lib/auth/current-user'
 import { canRunOperations, canSeeProfit } from '@/lib/auth/guard'
 import { db } from '@/lib/db'
@@ -14,7 +13,10 @@ export default async function FinancePage() {
   // tab by name. The Payouts tab beside it is not, and the middleware matches
   // /finance whole rather than as a prefix so that stays true.
   if (!canRunOperations(user)) redirect('/login')
-  const bothTabs = canSeeProfit(user)
+
+  // The owner opening Finance wants unit economics first. His manager still
+  // lands on Receivables, which is the only Finance tab he is allowed.
+  if (canSeeProfit(user)) redirect('/finance/unit-economics')
 
   // Whatever the last COMPLETE read of Visma established. A rate-limited run
   // leaves the previous snapshot standing rather than writing a half-read
@@ -27,7 +29,7 @@ export default async function FinancePage() {
   })
 
   return (
-    <AppShell email={user.email} role={user.role === 'OPERATIONS' ? 'OPERATIONS' : 'ADMIN'}>
+    <AppShell email={user.email} role="OPERATIONS">
       {/* Said out loud because it bounds what this page can be blamed for: the
           figures are Visma's, and a payment booked there is what clears a row
           here. */}
@@ -35,9 +37,6 @@ export default async function FinancePage() {
         title="Finance"
         subtitle="What customers still owe us, straight from Visma. Webshop orders paid at the checkout are not counted."
       />
-      {/* One tab is not a choice, and offering Payouts to someone the
-          middleware would bounce is a door that does not open. */}
-      {bothTabs && <PageTabs tabs={FINANCE_TABS} />}
       <PageBody>
         <FinanceClient
           rows={rows.map((r) => ({
