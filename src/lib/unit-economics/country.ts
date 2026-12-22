@@ -44,3 +44,9 @@ export function shopCountry(shop: {
 export function isMarketCountry(value: string | null | undefined): value is MarketCountry {
   return !!value && (MARKET_COUNTRIES as readonly string[]).includes(value.toUpperCase())
 }
+
+/** Panetti's Norwegian store, however the shop was named. */
+export function isPanettiNorway(name: string): boolean {
+  const n = name.trim().toLowerCase()
+  return n === 'panetti norway' || n === 'panetti no' || n === 'panetti.no'
+}

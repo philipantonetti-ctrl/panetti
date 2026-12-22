@@ -19,8 +19,12 @@ export async function GET(req: Request) {
     const params = new URL(req.url).searchParams
     const payload = await loadUnitEconomics({
       period: params.get('period'),
+      preset: params.get('preset'),
+      from: params.get('from'),
+      to: params.get('to'),
       country: params.get('country'),
       shop: params.get('shop'),
+      shopId: params.get('shopId'),
     })
     return NextResponse.json(payload, { headers: NO_STORE })
   } catch (e) {
