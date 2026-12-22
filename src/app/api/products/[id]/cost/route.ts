@@ -113,6 +113,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
           .map((c) => ({
             costPerItem: c.costPerItem,
             handlingCost: c.handlingCost,
+            freightPerUnit: c.freightPerUnit,
+            dutyPerUnit: c.dutyPerUnit,
             effectiveFrom: c.effectiveFrom,
           })),
         {
@@ -125,6 +127,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         productId: w.productId,
         costPerItem: r.costPerItem,
         handlingCost: r.handlingCost,
+        freightPerUnit: r.freightPerUnit ?? 0,
+        dutyPerUnit: r.dutyPerUnit ?? 0,
         effectiveFrom: r.effectiveFrom,
       })),
     )

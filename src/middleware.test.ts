@@ -240,6 +240,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
     for (const path of [
       // The other Finance tab: Dintero's payouts, with the fee it took.
       '/finance/payouts',
+      '/finance/unit-economics',
       '/marketing',
       '/support',
       '/inbox',
@@ -286,7 +287,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
   it('leaves the admin free to walk anywhere', async () => {
     production()
     const token = await asAdmin()
-    for (const path of ['/dashboard', '/orders', '/settings/users', '/b2b', '/finance']) {
+    for (const path of ['/dashboard', '/orders', '/settings/users', '/b2b', '/finance', '/finance/unit-economics']) {
       const res = await go(path, token)
       expect(res.headers.get('location'), path).toBeNull()
     }
