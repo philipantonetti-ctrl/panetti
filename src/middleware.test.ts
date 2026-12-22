@@ -86,6 +86,13 @@ describe('machines are not walked anywhere', () => {
     expect(res.status).toBe(200)
   })
 
+  it('lets the weekly stock-forecasting routine pull the inventory report', async () => {
+    production()
+    const res = await middleware(new NextRequest(`${deployment}/api/inventory/report`))
+    expect(res.headers.get('location')).toBeNull()
+    expect(res.status).toBe(200)
+  })
+
   /**
    * The reason the exemption is three named paths and not all of /api: the
    * OAuth start route builds its redirect_uri from the host it was called on

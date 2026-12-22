@@ -56,11 +56,21 @@ const isOperationsPage = (pathname: string): boolean =>
  * Postmark's inbound webhook is the same shape again: it POSTs the URL on
  * file and carries its own `?token=` secret, never a session.
  *
+ * The weekly stock-forecasting routine is the same kind of caller: it GETs
+ * /api/inventory/report with SYNC_API_KEY as a bearer token and has no
+ * session cookie, and a 308 would look to it like a failed pull.
+ *
  * Deliberately a short, named list, not all of /api: the OAuth start route
  * builds its redirect_uri from the host it was called on, which is the very
  * reason the host check exists. It must keep being walked.
  */
-const MACHINE_PATHS = ['/api/cron/', '/api/webhooks/', '/api/delivery/inbound', '/api/inbox/inbound']
+const MACHINE_PATHS = [
+  '/api/cron/',
+  '/api/webhooks/',
+  '/api/delivery/inbound',
+  '/api/inbox/inbound',
+  '/api/inventory/report',
+]
 
 /**
  * Two duties, in order.
