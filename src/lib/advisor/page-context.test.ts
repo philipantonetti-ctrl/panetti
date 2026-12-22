@@ -13,6 +13,10 @@ describe('pageContext', () => {
     expect(pageContext('/b2b/abc123')).toMatch(/B2B/)
   })
 
+  it('names the Forecast page separately from Inventory', () => {
+    expect(pageContext('/forecast')).toMatch(/Forecast: daily sales pace/)
+  })
+
   /**
    * The two Ambassadors tabs show different things: the first their sales, the
    * second the roster where one is added. "That" on the second tab is a code or

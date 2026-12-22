@@ -97,6 +97,7 @@ it('groups the sidebar by subject, with every entry still present', () => {
   )
   expect(screen.getByRole('link', { name: 'Ambassadors' })).toBeDefined()
   expect(screen.getByRole('link', { name: 'Inventory and forecasting' })).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Forecast' }).getAttribute('href')).toBe('/forecast')
   expect(screen.getByRole('link', { name: 'Product costs' })).toBeDefined()
   expect(screen.getByRole('link', { name: 'Ad accounts' })).toBeDefined()
   // The one-word catch-all header is gone.
@@ -179,7 +180,7 @@ it('offers B2B to an admin and never to marketing', () => {
  * him, and the pages behind those entries are the owner's money.
  */
 describe('the operations sidebar', () => {
-  const HIS = ['Dashboard', 'Orders', 'Finance', 'Delivery', 'Products', 'Inventory and forecasting', 'B2B']
+  const HIS = ['Dashboard', 'Orders', 'Finance', 'Delivery', 'Products', 'Inventory and forecasting', 'Forecast', 'B2B']
   const NOT_HIS = [
     'Support AI', 'Agents', 'Inbox', 'Advisor briefing',
     'Marketing', 'Ambassadors', 'Product costs', 'Operational expenses',

@@ -10,7 +10,7 @@ import { SESSION_COOKIE, verifySession } from '@/lib/auth/session'
  * is one address serving two different pages: the owner's figures, or his
  * manager's list of what needs doing.
  */
-const OPERATIONS_TABS = ['/dashboard', '/orders', '/delivery', '/products', '/inventory', '/b2b']
+const OPERATIONS_TABS = ['/dashboard', '/orders', '/delivery', '/products', '/inventory', '/forecast', '/b2b']
 
 /** Pages that need a session at all. Everything else passes straight through. */
 const PROTECTED_PAGES = ['/marketing', '/settings', '/portal', '/account', '/ambassadors', '/inbox', '/support', '/finance', '/advisor', ...OPERATIONS_TABS]

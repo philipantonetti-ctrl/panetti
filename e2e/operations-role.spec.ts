@@ -130,7 +130,7 @@ test('signing in lands him on his dashboard with only his own pages in the menu'
   await expect(page.getByRole('link', { name: 'Finance', exact: true })).toHaveCount(1)
 
   await openOperations(page)
-  for (const label of ['Delivery', 'Products', 'Inventory and forecasting', 'B2B']) {
+  for (const label of ['Delivery', 'Products', 'Inventory and forecasting', 'Forecast', 'B2B']) {
     await expect(page.getByRole('link', { name: label, exact: true }), label).toHaveCount(1)
   }
   for (const label of ['Marketing', 'Ambassadors', 'Settings', 'Inbox']) {
