@@ -54,13 +54,14 @@ export const MARKETING_TABS: Tab[] = [
 ]
 
 /**
- * Finance's two screens: what customers still owe us, and what Dintero has
- * paid out to the bank. One sidebar entry, two tabs - marketing's trade.
+ * Finance's three screens. Unit economics is first because that is the
+ * owner's default when he opens Finance; Receivables and Payouts follow.
+ * Operations never sees this list - his Finance page is Receivables alone.
  */
 export const FINANCE_TABS: Tab[] = [
-  { href: '/finance', label: 'Receivables' },
-  { href: '/finance/payouts', label: 'Payouts' },
   { href: '/finance/unit-economics', label: 'Unit economics' },
+  { href: '/finance/receivables', label: 'Receivables' },
+  { href: '/finance/payouts', label: 'Payouts' },
 ]
 
 /**

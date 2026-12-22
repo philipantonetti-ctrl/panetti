@@ -22,11 +22,11 @@ const payload = {
   kpis: {
     merInclVat: 5,
     merExVat: 4,
-    blendedCpo: 25000,
-    maxCac: 40000,
+    blendedCpo: 97681,
+    maxCac: 249284,
     refundRate: 0.05,
-    contributionAfterAds: 120000,
-    cashTiedUp: 440000,
+    contributionAfterAds: 260454200,
+    cashTiedUp: 889532500,
   },
   skus: [
     {
@@ -79,6 +79,11 @@ describe('UnitEconomicsClient', () => {
     expect(screen.getByText('CPO vs max CAC')).toBeInTheDocument()
     expect(screen.getByText('Refund rate')).toBeInTheDocument()
     expect(screen.getByText('Cash in inventory')).toBeInTheDocument()
+    expect(screen.getByTestId('unit-economics-kpis').className).toMatch(/lg:grid-cols-3/)
+    expect(screen.getByText(/2,604,542/)).toBeInTheDocument()
+    expect(screen.getByText(/8,895,325/)).toBeInTheDocument()
+    expect(screen.getByText(/976\.81/)).toBeInTheDocument()
+    expect(screen.getByText(/2,492\.84/)).toBeInTheDocument()
     expect(screen.getAllByText('Pizza oven').length).toBeGreaterThan(0)
     expect(screen.getByText(/Order 20 units/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '30 days' })).toBeInTheDocument()
