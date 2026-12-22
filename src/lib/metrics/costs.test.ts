@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { costOn } from './costs'
+import { costOn, landedCogsOf, landedOn } from './costs'
 import type { CostPoint } from './types'
 
 const history: CostPoint[] = [
@@ -34,5 +34,56 @@ describe('costOn', () => {
 
   it('ignores the time of day - an order at 23:59 uses that day cost', () => {
     expect(costOn(history, new Date('2026-06-01T23:59:59Z'))).toEqual({ costPerItem: 12000, handlingCost: 200 })
+  })
+
+  it('still ignores freight and duty, so existing profit figures stay put', () => {
+    const withLanded: CostPoint[] = [
+      {
+        costPerItem: 10000,
+        handlingCost: 100,
+        freightPerUnit: 500,
+        dutyPerUnit: 250,
+        effectiveFrom: new Date('2026-01-01'),
+      },
+    ]
+    expect(costOn(withLanded, new Date('2026-03-15'))).toEqual({ costPerItem: 10000, handlingCost: 100 })
+  })
+})
+
+describe('landedOn', () => {
+  const history: CostPoint[] = [
+    {
+      costPerItem: 10000,
+      handlingCost: 100,
+      freightPerUnit: 400,
+      dutyPerUnit: 200,
+      effectiveFrom: new Date('2026-01-01'),
+    },
+    {
+      costPerItem: 12000,
+      handlingCost: 200,
+      freightPerUnit: 600,
+      dutyPerUnit: 300,
+      effectiveFrom: new Date('2026-06-01'),
+    },
+  ]
+
+  it('adds freight and duty that were in force on that day', () => {
+    expect(landedOn(history, new Date('2026-03-15'))).toEqual({
+      costPerItem: 10000,
+      handlingCost: 100,
+      freightPerUnit: 400,
+      dutyPerUnit: 200,
+    })
+    expect(landedCogsOf(landedOn(history, new Date('2026-07-15')))).toBe(12000 + 200 + 600 + 300)
+  })
+
+  it('treats missing freight and duty as zero rather than guessing', () => {
+    expect(landedOn([{ costPerItem: 5000, handlingCost: 50, effectiveFrom: new Date('2026-01-01') }], new Date('2026-02-01'))).toEqual({
+      costPerItem: 5000,
+      handlingCost: 50,
+      freightPerUnit: 0,
+      dutyPerUnit: 0,
+    })
   })
 })

@@ -168,6 +168,14 @@ model ProductCost {
   productId     String
   costPerItem   Int      @default(0) // minor units, shop currency
   handlingCost  Int      @default(0) // minor units, shop currency
+  /// Inbound freight allocated to one unit, minor units, shop currency.
+  /// Zero = nobody has entered freight yet. Existing profit still uses
+  /// costPerItem + handlingCost only, so adding this column cannot rewrite
+  /// a historical margin.
+  freightPerUnit Int     @default(0)
+  /// Duty and tariff allocated to one unit, minor units, shop currency.
+  /// Same zero-means-unknown convention as freightPerUnit.
+  dutyPerUnit    Int     @default(0)
   effectiveFrom DateTime
   createdAt     DateTime @default(now())
 
@@ -448,6 +456,19 @@ model Setting {
   dateFormat      String @default("MMM-dd-yyyy")
   currencyFormat  String @default("symbol-after") // symbol-after | code-after | symbol-before
   displayCurrency String @default("USD") // used only when several shops are combined
+}
+
+/// Formula settings for the unit-economics page. One row, like Setting:
+/// formats stay on Setting, and these figures stay here so a workspace
+/// preference save cannot wipe a margin target.
+model UnitEconomicsConfig {
+  id String @id @default("singleton")
+  /// Target contribution margin as a fraction. 0.30 = 30%.
+  targetContributionMargin Float @default(0.30)
+  /// Assumed refund rate as a fraction, used when estimating contribution.
+  refundRateAssumption     Float @default(0.05)
+  /// VAT percent by ISO-2 country, e.g. { "NO": 25, "FI": 25.5, "DE": 19 }.
+  vatRates Json @default("{\"NO\":25,\"SE\":25,\"DK\":25,\"FI\":25.5,\"DE\":19}")
 }
 
 model FxRate {

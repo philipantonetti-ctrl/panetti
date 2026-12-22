@@ -60,6 +60,7 @@ export const MARKETING_TABS: Tab[] = [
 export const FINANCE_TABS: Tab[] = [
   { href: '/finance', label: 'Receivables' },
   { href: '/finance/payouts', label: 'Payouts' },
+  { href: '/finance/unit-economics', label: 'Unit economics' },
 ]
 
 /**

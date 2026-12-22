@@ -23,6 +23,10 @@ export const EXCLUDED_STATUSES = [...VOIDED_STATUSES, ...UNPAID_STATUSES] as con
 export type CostPoint = {
   costPerItem: number
   handlingCost: number
+  /// Optional so a history written before landed extras existed still type-checks.
+  /// Absent reads as zero: nobody entered freight, which is not a guessed figure.
+  freightPerUnit?: number
+  dutyPerUnit?: number
   effectiveFrom: Date
 }
 

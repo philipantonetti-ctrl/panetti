@@ -1,5 +1,5 @@
 import { utcDay } from './dates'
-import { costOn } from './metrics/costs'
+import { landedOn } from './metrics/costs'
 
 /**
  * A product's cost is a TIMELINE: each row says "from this day on, the product
@@ -8,11 +8,17 @@ import { costOn } from './metrics/costs'
  * COGS and the handling cost are chosen in two steps (the "Update COGS (1/2)" then
  * "(2/2)" modal), so each can start from its OWN date. This file works out what the
  * timeline must look like afterwards so that BOTH are true at every date.
+ *
+ * Freight and duty ride on the same row. A COGS save that dropped them would
+ * silently reset landed cost to the factory invoice, so they are carried
+ * forward from whatever was true on each rebuilt day.
  */
 
 export type CostRow = {
   costPerItem: number
   handlingCost: number
+  freightPerUnit?: number
+  dutyPerUnit?: number
   effectiveFrom: Date
 }
 
@@ -68,12 +74,14 @@ export function applyCostChange(existing: CostRow[], change: CostChange): CostRo
 
   return days.map((time) => {
     const on = new Date(time)
-    const before = costOn(existing, on) // what was true here before this change
+    const before = landedOn(existing, on) // what was true here before this change
 
     return {
       effectiveFrom: on,
       costPerItem: time >= costFrom.getTime() ? change.costPerItem : before.costPerItem,
       handlingCost: time >= handlingFrom.getTime() ? change.handlingCost : before.handlingCost,
+      freightPerUnit: before.freightPerUnit,
+      dutyPerUnit: before.dutyPerUnit,
     }
   })
 }

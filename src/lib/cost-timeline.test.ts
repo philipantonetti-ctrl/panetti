@@ -113,6 +113,26 @@ describe('applyCostChange', () => {
     expect(costOn(twice, new Date('2026-07-01'))).toEqual({ costPerItem: 13000, handlingCost: 300 })
   })
 
+  it('carries freight and duty forward so a COGS save cannot wipe landed extras', () => {
+    const withLanded: CostRow[] = [
+      {
+        costPerItem: 10000,
+        handlingCost: 100,
+        freightPerUnit: 400,
+        dutyPerUnit: 150,
+        effectiveFrom: new Date('2026-01-01'),
+      },
+    ]
+    const rows = applyCostChange(withLanded, {
+      costPerItem: 12000,
+      costFrom: new Date('2026-06-01'),
+      handlingCost: 200,
+      handlingFrom: new Date('2026-06-01'),
+    })
+    expect(rows[0]).toMatchObject({ freightPerUnit: 400, dutyPerUnit: 150 })
+    expect(rows[1]).toMatchObject({ costPerItem: 12000, freightPerUnit: 400, dutyPerUnit: 150 })
+  })
+
   it('returns the timeline in date order', () => {
     const rows = applyCostChange(existing, {
       costPerItem: 12000, costFrom: new Date('2026-06-01'),
