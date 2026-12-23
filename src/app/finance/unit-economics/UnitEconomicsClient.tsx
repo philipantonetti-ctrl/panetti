@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AppShell, PageBody, PageHeader } from '@/components/shell/AppShell'
 import { FINANCE_TABS, PageTabs } from '@/components/shell/PageTabs'
+import { DateFilter, type RangeChoice } from '@/components/filters/DateFilter'
 import { formatMoney, formatMoneyWhole } from '@/lib/money'
+import type { Preset } from '@/lib/dates'
 import { COUNTRY_LABEL, MARKET_COUNTRIES } from '@/lib/unit-economics/country'
 
-type Period = '30d' | '90d'
 type Country = 'all' | (typeof MARKET_COUNTRIES)[number]
 
 type Kpis = {
@@ -50,17 +51,36 @@ type Settings = {
   vatRates: Record<string, number>
 }
 
+type DailyRow = {
+  date: string
+  orders: number
+  grossRevenue: number
+  netRevenue: number
+  adSpend: number
+  merInclVat: number | null
+  merExVat: number | null
+  cpo: number | null
+  refundRate: number
+  contributionAfterAds: number
+}
+
+type ShopOption = { id: string; name: string; country: string | null }
+
 type Payload = {
   displayCurrency: string
-  period: Period
+  preset: Preset | 'custom'
+  from: string
+  to: string
   country: Country
+  shopId: string | null
   kpis: Kpis
+  days: DailyRow[]
   skus: SkuRow[]
   inventory: InventoryRow[]
   alerts: Alert[]
   missingCostSkus: number
   settings: Settings
-  shops: { id: string; name: string; country: string | null }[]
+  shops: ShopOption[]
 }
 
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`
@@ -97,8 +117,11 @@ function Kpi({
 }
 
 export function UnitEconomicsClient({ email }: { email: string }) {
-  const [period, setPeriod] = useState<Period>('30d')
-  const [country, setCountry] = useState<Country>('NO')
+  const [preset, setPreset] = useState<Preset | 'custom'>('last_30_days')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [daySort, setDaySort] = useState<'desc' | 'asc'>('desc')
+  const [scope, setScope] = useState('')
   const [data, setData] = useState<Payload | null>(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -107,7 +130,16 @@ export function UnitEconomicsClient({ email }: { email: string }) {
   const [refundPct, setRefundPct] = useState('5')
 
   useEffect(() => {
-    const params = new URLSearchParams({ period, country })
+    const params = new URLSearchParams()
+    if (scope.startsWith('shop:')) params.set('shopId', scope.slice(5))
+    else if (scope.startsWith('country:')) params.set('country', scope.slice(8))
+    else if (scope === 'all') params.set('country', 'all')
+    if (preset === 'custom' && from && to) {
+      params.set('from', from)
+      params.set('to', to)
+    } else if (preset !== 'custom') {
+      params.set('preset', preset)
+    }
     const ctrl = new AbortController()
     fetch(`/api/finance/unit-economics?${params}`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Could not load unit economics'))))
@@ -116,12 +148,21 @@ export function UnitEconomicsClient({ email }: { email: string }) {
         setError('')
         setTargetPct(String(Math.round(body.settings.targetContributionMargin * 1000) / 10))
         setRefundPct(String(Math.round(body.settings.refundRateAssumption * 1000) / 10))
+        if (!scope) {
+          setScope(body.shopId ? `shop:${body.shopId}` : `country:${body.country}`)
+        }
       })
       .catch((e: Error) => {
         if (e.name !== 'AbortError') setError(e.message)
       })
     return () => ctrl.abort()
-  }, [period, country])
+  }, [preset, from, to, scope])
+
+  function pickRange(next: RangeChoice) {
+    setPreset(next.preset)
+    setFrom(next.from ?? '')
+    setTo(next.to ?? '')
+  }
 
   async function saveSettings() {
     setSaving(true)
@@ -136,7 +177,16 @@ export function UnitEconomicsClient({ email }: { email: string }) {
         }),
       })
       if (!res.ok) throw new Error('Could not save formula settings')
-      const params = new URLSearchParams({ period, country })
+      const params = new URLSearchParams()
+      if (scope.startsWith('shop:')) params.set('shopId', scope.slice(5))
+      else if (scope.startsWith('country:')) params.set('country', scope.slice(8))
+      else if (scope === 'all') params.set('country', 'all')
+      if (preset === 'custom' && from && to) {
+        params.set('from', from)
+        params.set('to', to)
+      } else if (preset !== 'custom') {
+        params.set('preset', preset)
+      }
       const again = await fetch(`/api/finance/unit-economics?${params}`)
       if (again.ok) setData(await again.json())
       setSaved(true)
@@ -151,6 +201,11 @@ export function UnitEconomicsClient({ email }: { email: string }) {
   const k = data?.kpis
   const contributionTone =
     k && k.contributionAfterAds < 0 ? 'loss' : k && k.contributionAfterAds > 0 ? 'gain' : undefined
+  const days = useMemo(() => {
+    const rows = [...(data?.days ?? [])]
+    rows.sort((a, b) => (daySort === 'desc' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
+    return rows
+  }, [data?.days, daySort])
 
   return (
     <AppShell email={email}>
@@ -158,34 +213,33 @@ export function UnitEconomicsClient({ email }: { email: string }) {
         title="Finance"
         subtitle="Whether each product actually earns its keep after landed cost, shipping, fees and ads."
       >
-        <div className="flex rounded-[var(--radius-control)] border border-line bg-surface p-0.5">
-          {(['30d', '90d'] as const).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => setPeriod(p)}
-              className={`rounded-[6px] px-3 py-1.5 text-[13px] ${
-                period === p ? 'bg-accent-soft font-semibold text-ink' : 'text-muted hover:text-ink'
-              }`}
-            >
-              {p === '30d' ? '30 days' : '90 days'}
-            </button>
-          ))}
-        </div>
+        <DateFilter
+          preset={preset}
+          from={data?.from ?? from}
+          to={data?.to ?? to}
+          onChange={pickRange}
+        />
         <label className="flex items-center gap-2 text-[13px] text-muted">
-          Market
+          Shop
           <select
-            value={country}
-            onChange={(e) => setCountry(e.target.value as Country)}
-            className="rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1.5 text-[13px] text-ink"
+            aria-label="Shop"
+            value={scope || (data?.shopId ? `shop:${data.shopId}` : 'country:NO')}
+            onChange={(e) => setScope(e.target.value)}
+            className="max-w-[220px] rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1.5 text-[13px] text-ink"
           >
-            <option value="NO">Norway</option>
-            {MARKET_COUNTRIES.filter((c) => c !== 'NO').map((c) => (
-              <option key={c} value={c}>
-                {COUNTRY_LABEL[c]}
-              </option>
-            ))}
             <option value="all">All shops</option>
+            {MARKET_COUNTRIES.map((c) => (
+              <optgroup key={c} label={COUNTRY_LABEL[c]}>
+                <option value={`country:${c}`}>All {COUNTRY_LABEL[c]}</option>
+                {(data?.shops ?? [])
+                  .filter((s) => s.country === c)
+                  .map((s) => (
+                    <option key={s.id} value={`shop:${s.id}`}>
+                      {s.name}
+                    </option>
+                  ))}
+              </optgroup>
+            ))}
           </select>
         </label>
       </PageHeader>
@@ -241,6 +295,74 @@ export function UnitEconomicsClient({ email }: { email: string }) {
                 product cost yet — contribution is left blank rather than treated as free.
               </p>
             )}
+
+            <section>
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-ink">Day by day</h2>
+                <button
+                  type="button"
+                  onClick={() => setDaySort((s) => (s === 'desc' ? 'asc' : 'desc'))}
+                  className="rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-[12px] text-muted hover:text-ink"
+                >
+                  {daySort === 'desc' ? 'Newest first' : 'Oldest first'}
+                </button>
+              </div>
+              {days.length === 0 ? (
+                <p className="rounded-[var(--radius-card)] border border-line bg-surface p-5 text-[13px] text-muted">
+                  No days in this range.
+                </p>
+              ) : (
+                <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
+                  <table className="w-full text-[13px]">
+                    <thead>
+                      <tr className="border-b border-line bg-panel text-left text-[11px] font-medium uppercase tracking-wide text-faint">
+                        <th className="px-4 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => setDaySort((s) => (s === 'desc' ? 'asc' : 'desc'))}
+                            className="uppercase tracking-wide"
+                          >
+                            Date {daySort === 'desc' ? '↓' : '↑'}
+                          </button>
+                        </th>
+                        <th className="num px-3 py-2.5 text-right">Orders</th>
+                        <th className="num px-3 py-2.5 text-right">Gross revenue</th>
+                        <th className="num px-3 py-2.5 text-right">Net revenue</th>
+                        <th className="num px-3 py-2.5 text-right">Ad spend</th>
+                        <th className="num px-3 py-2.5 text-right">MER incl. VAT</th>
+                        <th className="num px-3 py-2.5 text-right">MER ex VAT</th>
+                        <th className="num px-3 py-2.5 text-right">CPO</th>
+                        <th className="num px-3 py-2.5 text-right">Refund rate</th>
+                        <th className="num px-4 py-2.5 text-right">Contribution after ads</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {days.map((d) => (
+                        <tr key={d.date} className="border-b border-line last:border-0">
+                          <td className="num px-4 py-2.5 text-ink">{d.date}</td>
+                          <td className="num px-3 py-2.5 text-right">{d.orders}</td>
+                          <td className="num px-3 py-2.5 text-right">{formatMoney(d.grossRevenue, currency)}</td>
+                          <td className="num px-3 py-2.5 text-right">{formatMoney(d.netRevenue, currency)}</td>
+                          <td className="num px-3 py-2.5 text-right">{formatMoney(d.adSpend, currency)}</td>
+                          <td className="num px-3 py-2.5 text-right">{ratio(d.merInclVat)}</td>
+                          <td className="num px-3 py-2.5 text-right">{ratio(d.merExVat)}</td>
+                          <td className="num px-3 py-2.5 text-right">{moneyOrDash(d.cpo, currency)}</td>
+                          <td className="num px-3 py-2.5 text-right">{pct(d.refundRate)}</td>
+                          <td
+                            className={`num px-4 py-2.5 text-right ${
+                              d.contributionAfterAds < 0 ? 'text-loss' : 'text-ink'
+                            }`}
+                          >
+                            {d.contributionAfterAds < 0 ? '−' : ''}
+                            {formatMoney(Math.abs(d.contributionAfterAds), currency)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
 
             {data.alerts.length > 0 && (
               <section>

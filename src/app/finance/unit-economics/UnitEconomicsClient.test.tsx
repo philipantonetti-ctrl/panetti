@@ -17,8 +17,37 @@ afterEach(() => {
 
 const payload = {
   displayCurrency: 'NOK',
-  period: '30d',
+  preset: 'last_30_days',
+  from: '2026-11-23',
+  to: '2026-12-22',
   country: 'NO',
+  shopId: 'panetti-no',
+  days: [
+    {
+      date: '2026-12-22',
+      orders: 3,
+      grossRevenue: 200000,
+      netRevenue: 160000,
+      adSpend: 40000,
+      merInclVat: 5,
+      merExVat: 4,
+      cpo: 13333,
+      refundRate: 0.05,
+      contributionAfterAds: 80000,
+    },
+    {
+      date: '2026-12-21',
+      orders: 1,
+      grossRevenue: 50000,
+      netRevenue: 40000,
+      adSpend: 10000,
+      merInclVat: 5,
+      merExVat: 4,
+      cpo: 10000,
+      refundRate: 0,
+      contributionAfterAds: 20000,
+    },
+  ],
   kpis: {
     merInclVat: 5,
     merExVat: 4,
@@ -60,7 +89,10 @@ const payload = {
     refundRateAssumption: 0.05,
     vatRates: { NO: 25, SE: 25, DK: 25, FI: 25.5, DE: 19 },
   },
-  shops: [],
+  shops: [
+    { id: 'panetti-no', name: 'Panetti Norway', country: 'NO' },
+    { id: 'mazzetti-no', name: 'Mazzetti.no', country: 'NO' },
+  ],
 }
 
 describe('UnitEconomicsClient', () => {
@@ -72,12 +104,12 @@ describe('UnitEconomicsClient', () => {
     render(<UnitEconomicsClient email="owner@test.local" />)
 
     await waitFor(() => {
-      expect(screen.getByText('Contribution after ads')).toBeInTheDocument()
+      expect(screen.getAllByText('Contribution after ads').length).toBeGreaterThan(0)
     })
-    expect(screen.getByText('MER incl. VAT')).toBeInTheDocument()
-    expect(screen.getByText('MER ex VAT')).toBeInTheDocument()
+    expect(screen.getAllByText('MER incl. VAT').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('MER ex VAT').length).toBeGreaterThan(0)
     expect(screen.getByText('CPO vs max CAC')).toBeInTheDocument()
-    expect(screen.getByText('Refund rate')).toBeInTheDocument()
+    expect(screen.getAllByText('Refund rate').length).toBeGreaterThan(0)
     expect(screen.getByText('Cash in inventory')).toBeInTheDocument()
     expect(screen.getByTestId('unit-economics-kpis').className).toMatch(/lg:grid-cols-3/)
     expect(screen.getByText(/2,604,542/)).toBeInTheDocument()
@@ -86,8 +118,14 @@ describe('UnitEconomicsClient', () => {
     expect(screen.getByText(/2,492\.84/)).toBeInTheDocument()
     expect(screen.getAllByText('Pizza oven').length).toBeGreaterThan(0)
     expect(screen.getByText(/Order 20 units/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '30 days' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Market')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Date range' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Shop')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Panetti Norway' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'All Norway' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'All shops' })).toBeInTheDocument()
+    expect(screen.getByText('Day by day')).toBeInTheDocument()
+    expect(screen.getByText('2026-12-22')).toBeInTheDocument()
+    expect(screen.getByText('2026-12-21')).toBeInTheDocument()
   })
 
   it('says when a selling price or cost is missing', async () => {

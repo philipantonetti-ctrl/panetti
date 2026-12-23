@@ -1,11 +1,12 @@
 import { db } from '../db'
-import { resolvePreset } from '../dates'
+import { resolvePreset, utcDay, type Preset } from '../dates'
+import { rangeFromQuery } from '../api/range'
 import { todayInZone } from '../tz'
 import { getSetting } from '../settings'
 import { loadMetricsInput } from './load'
 import { loadInventory } from '../inventory/load'
 import { normaliseSku } from '../inventory/sku'
-import { shopCountry, isMarketCountry, type MarketCountry } from '../unit-economics/country'
+import { shopCountry, isMarketCountry, isPanettiNorway, type MarketCountry } from '../unit-economics/country'
 import { getUnitEconomicsSettings } from '../unit-economics/config'
 import {
   computeUnitEconomics,
@@ -17,12 +18,17 @@ import type { CostBook } from '../metrics/types'
 
 export type UnitEconomicsQuery = {
   period?: string | null
+  preset?: string | null
+  from?: string | null
+  to?: string | null
   country?: string | null
   shop?: string | null
+  shopId?: string | null
 }
 
 export type UnitEconomicsPayload = UnitEconomicsResult & {
-  period: PeriodKey
+  period: PeriodKey | 'custom' | Preset
+  preset: Preset | 'custom'
   country: MarketCountry | 'all'
   shopId: string | null
   from: string
@@ -33,6 +39,31 @@ export type UnitEconomicsPayload = UnitEconomicsResult & {
 
 function periodOf(raw: string | null | undefined): PeriodKey {
   return raw === '90d' ? '90d' : '30d'
+}
+
+const PRESETS: Preset[] = [
+  'today', 'yesterday', 'this_week', 'this_month', 'this_year',
+  'last_week', 'last_month', 'last_year',
+  'last_7_days', 'last_30_days', 'last_90_days', 'last_12_months',
+]
+
+function rangeOf(
+  query: UnitEconomicsQuery,
+  today: Date,
+  timezone: string,
+): { from: Date; to: Date; preset: Preset | 'custom'; period: PeriodKey | 'custom' | Preset } {
+  if (query.from && query.to) {
+    const params = new URLSearchParams({ from: query.from, to: query.to })
+    const range = rangeFromQuery(params, today, timezone)
+    return { ...range, preset: 'custom', period: 'custom' }
+  }
+  if (query.preset && PRESETS.includes(query.preset as Preset)) {
+    const preset = query.preset as Preset
+    return { ...resolvePreset(preset, today), preset, period: preset }
+  }
+  const period = periodOf(query.period)
+  const preset = period === '90d' ? 'last_90_days' : 'last_30_days'
+  return { ...resolvePreset(preset, today), preset, period }
 }
 
 function countryOf(raw: string | null | undefined): MarketCountry | 'all' {
@@ -49,11 +80,11 @@ function countryOf(raw: string | null | undefined): MarketCountry | 'all' {
  * filtering stock by country would invent nine warehouses.
  */
 export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise<UnitEconomicsPayload> {
-  const period = periodOf(query.period)
   const country = countryOf(query.country)
   const setting = await getSetting()
   const today = todayInZone(setting.timezone)
-  const range = resolvePreset(period === '90d' ? 'last_90_days' : 'last_30_days', today)
+  const range = rangeOf(query, today, setting.timezone)
+  const period = range.period
 
   const shopRows = await db.shop.findMany({
     where: { active: true },
@@ -67,9 +98,30 @@ export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise
     country: shopCountry(s),
   }))
 
+  const requestedShop = query.shopId || query.shop
   let selected = shops
-  if (query.shop) selected = shops.filter((s) => s.id === query.shop)
-  else if (country !== 'all') selected = shops.filter((s) => s.country === country)
+  let shopId: string | null = null
+  let selectedCountry = country
+
+  if (requestedShop) {
+    selected = shops.filter((s) => s.id === requestedShop)
+    shopId = selected[0]?.id ?? requestedShop
+    selectedCountry = selected[0]?.country ?? country
+  } else if (query.country) {
+    selected = country === 'all' ? shops : shops.filter((s) => s.country === country)
+    selectedCountry = country
+  } else {
+    // First open: Panetti Norway if that shop exists, otherwise the Norway rollup.
+    const panetti = shops.find((s) => isPanettiNorway(s.name))
+    if (panetti) {
+      selected = [panetti]
+      shopId = panetti.id
+      selectedCountry = 'NO'
+    } else {
+      selected = shops.filter((s) => s.country === 'NO')
+      selectedCountry = 'NO'
+    }
+  }
 
   const shopIds = selected.map((s) => s.id)
   const metrics = await loadMetricsInput({
@@ -97,11 +149,11 @@ export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise
           name: true,
           lastPrice: true,
           catalogPrice: true,
-          shop: { select: { currency: true } },
         },
       })
     : []
 
+  const currencyByShop = new Map(shops.map((s) => [s.id, s.currency]))
   const catalog: SkuCatalogRow[] = productRows.map((p) => ({
     productId: p.id,
     shopId: p.shopId,
@@ -109,7 +161,7 @@ export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise
     name: p.name,
     lastPrice: p.lastPrice,
     catalogPrice: p.catalogPrice,
-    currency: p.shop.currency,
+    currency: currencyByShop.get(p.shopId) ?? selected[0]?.currency ?? 'NOK',
   }))
 
   const costRows = productRows.length
@@ -184,6 +236,13 @@ export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise
     }
   }
 
+  // A shop or country filter lists that catalogue. On-hand stays the warehouse
+  // figure: the shops mirror one shelf, they do not each hold their own stock.
+  if (selected.length < shops.length) {
+    const allowed = new Set(catalog.map((c) => normaliseSku(c.sku)).filter(Boolean))
+    inventory = inventory.filter((r) => allowed.has(normaliseSku(r.sku)))
+  }
+
   const result = computeUnitEconomics({
     shops: selected,
     orders: metrics.orders,
@@ -207,10 +266,11 @@ export async function loadUnitEconomics(query: UnitEconomicsQuery = {}): Promise
   return {
     ...result,
     period,
-    country,
-    shopId: query.shop ?? null,
-    from: range.from.toISOString(),
-    to: range.to.toISOString(),
+    preset: range.preset,
+    country: selectedCountry,
+    shopId,
+    from: utcDay(range.from).toISOString().slice(0, 10),
+    to: utcDay(range.to).toISOString().slice(0, 10),
     shops,
     settings,
   }

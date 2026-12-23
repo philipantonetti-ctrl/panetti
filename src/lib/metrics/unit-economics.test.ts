@@ -191,4 +191,27 @@ describe('computeUnitEconomics', () => {
     expect(kpis.merExVat).toBeNull()
     expect(kpis.blendedCpo).toBe(0)
   })
+
+  it('breaks the selected range into one row per day, using the same KPI rules', () => {
+    const { days, kpis } = computeUnitEconomics(
+      base({
+        from: new Date('2026-07-10'),
+        to: new Date('2026-07-11'),
+        orders: [
+          order({ id: 'd1', placedAt: new Date('2026-07-10T10:00:00Z') }),
+          order({ id: 'd2', placedAt: new Date('2026-07-11T10:00:00Z') }),
+        ],
+        adSpend: [
+          { shopId: 'no', date: new Date('2026-07-10'), spend: 25_000, currency: 'NOK' },
+          { shopId: 'no', date: new Date('2026-07-11'), spend: 10_000, currency: 'NOK' },
+        ],
+      }),
+    )
+    expect(days.map((d) => d.date)).toEqual(['2026-07-10', '2026-07-11'])
+    expect(days[0].orders).toBe(1)
+    expect(days[1].orders).toBe(1)
+    expect(days[0].adSpend).toBe(25_000)
+    expect(days[1].merExVat).toBeCloseTo(10)
+    expect(kpis.orders).toBe(2)
+  })
 })

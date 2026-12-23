@@ -1,4 +1,4 @@
-import { utcDay } from '../dates'
+import { eachDay, utcDay } from '../dates'
 import { sum } from '../money'
 import { daysLeft } from '../inventory/cover'
 import { shippingRateOn, type ShippingPoint } from '../inventory/shipping'
@@ -58,6 +58,8 @@ export type UnitEconomicsInput = {
   adSpend?: EngineAdSpend[]
   timezone?: string
   shopTimezones?: Map<string, string>
+  /** Daily rows call back into this function; skip the nested day loop. */
+  includeDays?: boolean
 }
 
 export type SkuEconomics = {
@@ -105,9 +107,23 @@ export type UnitEconomicsKpis = {
   grossRevenue: number
 }
 
+export type DailyUnitRow = {
+  date: string
+  orders: number
+  grossRevenue: number
+  netRevenue: number
+  adSpend: number
+  merInclVat: number | null
+  merExVat: number | null
+  cpo: number | null
+  refundRate: number
+  contributionAfterAds: number
+}
+
 export type UnitEconomicsResult = {
   displayCurrency: string
   kpis: UnitEconomicsKpis
+  days: DailyUnitRow[]
   skus: SkuEconomics[]
   inventory: InventoryCashRow[]
   alerts: UnitAlert[]
@@ -469,5 +485,28 @@ export function computeUnitEconomics(input: UnitEconomicsInput): UnitEconomicsRe
     inventory,
     alerts,
     missingCostSkus: skus.filter((s) => s.costMissing).length,
+    days:
+      input.includeDays === false
+        ? []
+        : eachDay(input.from, input.to).map((day) => {
+            const { kpis: dayKpis } = computeUnitEconomics({
+              ...input,
+              from: day,
+              to: day,
+              includeDays: false,
+            })
+            return {
+              date: day.toISOString().slice(0, 10),
+              orders: dayKpis.orders,
+              grossRevenue: dayKpis.grossRevenue,
+              netRevenue: dayKpis.netRevenue,
+              adSpend: dayKpis.adSpend,
+              merInclVat: dayKpis.merInclVat,
+              merExVat: dayKpis.merExVat,
+              cpo: dayKpis.blendedCpo,
+              refundRate: dayKpis.refundRate,
+              contributionAfterAds: dayKpis.contributionAfterAds,
+            }
+          }),
   }
 }
