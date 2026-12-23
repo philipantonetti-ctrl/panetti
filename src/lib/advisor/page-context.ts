@@ -22,6 +22,7 @@ const PAGES: Record<string, string> = {
   '/marketing': 'Marketing: ad spend, ROAS and campaigns',
   '/products': 'Products: units, revenue and profit per product',
   '/inventory': 'Inventory and forecasting: stock, run-out dates and what to order',
+  '/forecast': 'Forecast: daily sales pace against the uploaded plan, and the yearly budget',
   '/b2b': 'B2B: business customers and their invoiced orders',
   '/ambassadors': 'Ambassadors: their sales and commission',
   '/ambassadors/add': 'the Ambassadors roster: adding an ambassador, their discount codes and invite links',
