@@ -18,16 +18,19 @@ const fmt = (n: number) => n.toLocaleString('en-US')
  * Philip's sales forecast: upload the Excel file, link each product name in it
  * to a SKU once, and the Forecast tab uses his numbers for the months he planned.
  */
-export function SalesForecastClient() {
+export function SalesForecastClient({
+  defaultYear,
+  hideYears = false,
+}: { defaultYear?: number; hideYears?: boolean } = {}) {
   // Which year to show (null = the latest uploaded), and a counter bumped
   // after an upload so the same year is read again.
-  const [wanted, setWanted] = useState<number | null>(null)
+  const [wanted, setWanted] = useState<number | null>(defaultYear ?? null)
   const [reloadKey, setReloadKey] = useState(0)
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [uploadYear, setUploadYear] = useState(String(new Date().getUTCFullYear()))
+  const [uploadYear, setUploadYear] = useState(String(defaultYear ?? new Date().getUTCFullYear()))
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -114,7 +117,7 @@ export function SalesForecastClient() {
       {message && <p data-testid="plan-message" className="text-sm text-ink">{message}</p>}
       {error && <p data-testid="plan-error" className="text-sm text-loss">{error}</p>}
 
-      {view && view.years.length > 1 && (
+      {view && !hideYears && view.years.length > 1 && (
         <div className="flex gap-1">
           {view.years.map((y) => (
             <button

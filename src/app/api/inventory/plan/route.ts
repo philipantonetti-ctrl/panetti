@@ -28,10 +28,17 @@ export async function GET(req: Request) {
     const asked = Number(new URL(req.url).searchParams.get('year'))
     const year = Number.isInteger(asked) && asked > 0 ? asked : (years[0] ?? new Date().getUTCFullYear())
 
-    const [lines, names, items] = await Promise.all([
+    const [lines, names, items, products] = await Promise.all([
       db.salesPlanLine.findMany({ where: { year }, select: { month: true, name: true, units: true } }),
       db.salesPlanName.findMany({ select: { name: true, sku: true } }),
       db.supplyItem.findMany({ where: { active: true }, select: { sku: true, name: true }, orderBy: { sku: 'asc' } }),
+      // Seed and early setups can have products before anyone has opened
+      // Suppliers & lead times, which is what creates SupplyItem rows. The
+      // mapping dropdown still needs those SKUs, or a linked name looks unlinked.
+      db.product.findMany({
+        where: { shop: { active: true } },
+        select: { sku: true, name: true },
+      }),
     ])
     const skuOf = new Map(names.map((n) => [n.name, n.sku]))
     const rows = new Map<string, { name: string; sku: string | null; months: Record<number, number>; total: number }>()
@@ -42,8 +49,18 @@ export async function GET(req: Request) {
       r.total += l.units
     }
 
+    const skus = new Map(items.map((s) => [s.sku, s]))
+    for (const p of products) {
+      if (!skus.has(p.sku) && p.sku.trim()) skus.set(p.sku, { sku: p.sku, name: p.name })
+    }
+
     return NextResponse.json(
-      { years, year, rows: [...rows.values()].sort((a, b) => a.name.localeCompare(b.name)), skus: items },
+      {
+        years,
+        year,
+        rows: [...rows.values()].sort((a, b) => a.name.localeCompare(b.name)),
+        skus: [...skus.values()].sort((a, b) => a.sku.localeCompare(b.sku)),
+      },
       { headers: NO_STORE },
     )
   } catch (e) {
@@ -93,8 +110,11 @@ export async function PATCH(req: Request) {
     const sku = body?.sku === null ? null : typeof body?.sku === 'string' ? body.sku.trim() : undefined
     if (!name || sku === undefined) throw new BadRequest('Send a product name and a SKU.')
     if (!(await db.salesPlanName.findUnique({ where: { name } }))) throw new BadRequest(`"${name}" is not in the forecast.`)
-    if (sku !== null && !(await db.supplyItem.findUnique({ where: { sku } }))) {
-      throw new BadRequest(`${sku} is not a product here.`)
+    if (sku !== null) {
+      const known =
+        (await db.supplyItem.findUnique({ where: { sku } })) ||
+        (await db.product.findFirst({ where: { sku }, select: { id: true } }))
+      if (!known) throw new BadRequest(`${sku} is not a product here.`)
     }
     await db.salesPlanName.update({ where: { name }, data: { sku } })
     return NextResponse.json({ name, sku }, { headers: NO_STORE })

@@ -153,6 +153,16 @@ const OPERATIONS_ITEMS: NavItem[] = [
     ),
   },
   {
+    href: '/forecast',
+    label: 'Forecast',
+    icon: icon(
+      <>
+        <path d="M3 3v18h18" />
+        <path d="m7 14 4-4 3 3 5-6" />
+      </>,
+    ),
+  },
+  {
     href: '/b2b',
     label: 'B2B',
     icon: icon(

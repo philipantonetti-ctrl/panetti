@@ -222,6 +222,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
       '/inventory/stock',
       '/inventory/purchase-orders',
       '/inventory/suppliers',
+      '/forecast',
       '/b2b',
       '/b2b/some-customer-id',
       // Receivables - what customers still owe us. The client asked for this
@@ -267,7 +268,7 @@ describe('the operations manager is fenced onto his five tabs', () => {
    */
   it('sends a guest on the operations tabs to /login', async () => {
     production()
-    for (const path of ['/dashboard', '/orders', '/delivery', '/products', '/inventory', '/b2b']) {
+    for (const path of ['/dashboard', '/orders', '/delivery', '/products', '/inventory', '/forecast', '/b2b']) {
       const res = await go(path)
       expect(res.headers.get('location'), path).toBe('https://panetti.vercel.app/login')
     }

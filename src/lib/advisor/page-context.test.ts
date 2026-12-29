@@ -13,6 +13,10 @@ describe('pageContext', () => {
     expect(pageContext('/b2b/abc123')).toMatch(/B2B/)
   })
 
+  it('names the Forecast page separately from Inventory', () => {
+    expect(pageContext('/forecast')).toMatch(/Forecast: daily sales pace/)
+  })
+
   it('tells the Finance tabs apart', () => {
     expect(pageContext('/finance/unit-economics')).toMatch(/unit economics/)
     expect(pageContext('/finance/receivables')).toMatch(/unpaid customer invoices/)
