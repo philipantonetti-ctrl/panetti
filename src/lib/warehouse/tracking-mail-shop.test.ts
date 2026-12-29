@@ -72,3 +72,23 @@ it('keeps a block element out of every link', () => {
     expect(anchorsWrappingBlocks(render(shop).html), shop.domain).toEqual([])
   }
 })
+
+it('links the Danish oven email guide tiles to the Danish guide pages', () => {
+  const denmark = TRACKING_SHOPS.find(shop => shop.domain === 'panetti.dk')!
+  const sweden = TRACKING_SHOPS.find(shop => shop.domain === 'panetti.se')!
+  const danish = render(denmark)
+  const swedish = render(sweden)
+  expect(danish.variant).toBe('a')
+  expect(swedish.variant).toBe('a')
+  expect(danish.html).toContain('Gør den første aften klar')
+  expect(danish.html).toContain('https://panetti.dk/den-perfekte-pizzadej/')
+  expect(danish.html).toContain('https://panetti.dk/kom-i-gang-med-pizzetta-pro/')
+  expect(danish.html).toContain('https://panetti.dk/tips-foer-foerste-bagning/')
+  expect(danish.html).toContain('Den perfekte pizzadej')
+  expect(danish.html).toContain('Kom i gang')
+  expect(danish.html).toContain('Tips før første bagning')
+  expect(danish.html).not.toContain('https://panetti.dk/panetti-pizzetta-pro-elektrisk-pizzaovn/')
+  expect(swedish.html).toContain('https://panetti.se/den-perfekta-pizzadegen/')
+  expect(swedish.html).toContain('https://panetti.se/kom-igang-med-pizzetta-pro/')
+  expect(swedish.html).toContain('https://panetti.se/tips-infor-forsta-graddningen/')
+})

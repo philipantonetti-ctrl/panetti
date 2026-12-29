@@ -294,17 +294,19 @@ const tips = {
 }
 const dough = {
   sv: 'https://panetti.se/den-perfekta-pizzadegen/',
-  da: oven.da,
+  da: 'https://panetti.dk/den-perfekte-pizzadej/',
   fi: 'https://www.panetti.fi/taydellinen-pizzataikina/',
   de: 'https://www.panetti.de/der-richtige-pizzateig/',
 }
 const start = {
   sv: 'https://panetti.se/kom-igang-med-pizzetta-pro/',
+  da: 'https://panetti.dk/kom-i-gang-med-pizzetta-pro/',
   fi: 'https://www.panetti.fi/aloita-pizzetta-pron-kaytto/',
   de: 'https://www.panetti.de/so-startest-du-mit-dem-pizzetta-pro/',
 }
 const firstBake = {
   sv: 'https://panetti.se/tips-infor-forsta-graddningen/',
+  da: 'https://panetti.dk/tips-foer-foerste-bagning/',
   fi: 'https://www.panetti.fi/vinkit-ensimmaiseen-paistoon/',
   de: 'https://www.panetti.de/tipps-fuer-das-erste-backen/',
 }
@@ -375,8 +377,8 @@ const PANETTI_TILES: Record<Exclude<TrackingLanguage, 'nb'>, Record<string, Tile
   },
   da: {
     guide_dough: tile('da', 'Den perfekte pizzadej', 'Giv dejen tid, så bliver bunden luftig.', dough.da, 'Pizza fra Pizzetta Pro'),
-    guide_start: tile('da', 'Kom i gang', 'Sådan tænder du Pizzetta Pro.', oven.da, 'Pizzetta Pro på køkkenbordet'),
-    guide_tips: tile('da', 'Tips før første bagning', 'Forvarm, så stenen bliver rigtig varm.', tips.da, 'Pizza der bages'),
+    guide_start: tile('da', 'Kom i gang', 'Sådan tænder du Pizzetta Pro.', start.da, 'Pizzetta Pro på køkkenbordet'),
+    guide_tips: tile('da', 'Tips før første bagning', 'Forvarm, så stenen bliver rigtig varm.', firstBake.da, 'Pizza der bages'),
     help_preheat: tile('da', 'Skal jeg forvarme?', 'Ja. Giv ovnen tid før den første pizza.', tips.da, 'Pizzetta Pro forfra'),
     help_stone: tile('da', 'Rengør pizzastenen', 'Lad ovnen køle helt af først.', stone.da, 'Pizzasten'),
     mix_knead: tile('da', 'Så meget dej kan den tage', 'Hold dig inden for maskinens kapacitet.', mix.da, 'Dejkrog til PrimoMix'),
